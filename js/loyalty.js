@@ -1,43 +1,28 @@
 window.IMP = window.IMP || {};
+/* Club IMPECCUR: la tarjeta de sellos que ven el cliente y el equipo */
 (function(){
   'use strict';
-  var IMP = window.IMP, S = IMP.store;
+  var IMP = window.IMP, S = IMP.store, U = IMP.ui;
 
-  function dotsHtml(p){
-    var html='<div class="stamp-dots" aria-hidden="true">';
-    for(var i=0;i<S.REWARD.stamps;i++){
-      html+='<span class="stamp'+(i<p.dots?' on':'')+'">'+(i<p.dots?'★':'')+'</span>';
-    }
-    return html+'</div>';
-  }
   function statusText(p){
-    if(p.rewardAvailable){
-      return 'Recompensa lista: '+S.REWARD.discount+' € de descuento en tu próxima visita'+(p.rewards>1?' (x'+p.rewards+')':'')+'.';
-    }
-    return 'Te '+(p.remaining===1?'falta':'faltan')+' '+p.remaining+' sello'+(p.remaining===1?'':'s')+' para '+S.REWARD.discount+' € de descuento.';
+    if(p.rewardAvailable) return (p.rewards>1?p.rewards+' descuentos':'Descuento')+' de '+S.REWARD.discount+' € '+(p.rewards>1?'listos':'listo')+' para usar.';
+    return p.remaining===1?'Un corte más y tienes '+S.REWARD.discount+' € de descuento.':'Te faltan '+p.remaining+' cortes para '+S.REWARD.discount+' € de descuento.';
   }
-  function card(customer, opts){
-    opts=opts||{};
-    var p=S.stampsProgress(customer.stamps);
-    var html='<div class="stamp-card'+(opts.cls?' '+opts.cls:'')+'">';
-    html+='<div class="stamp-head"><span class="stamp-title">Club IMPECCUR</span><span class="stamp-count">'+p.stamps+' sello'+(p.stamps===1?'':'s')+'</span></div>';
-    html+=dotsHtml(p);
-    html+='<div class="stamp-status'+(p.rewardAvailable?' reward':'')+'">'+S.esc(statusText(p))+'</div>';
-    if(!opts.hideRules){
-      html+='<div class="stamp-rules">1 sello por visita completada · 5 sellos = '+S.REWARD.discount+' € de descuento. La cita canjeada no suma sello.</div>';
-    }
-    return html+'</div>';
+  function card(customer){
+    var p=S.stampsProgress(customer.stamps), N=S.REWARD.stamps, h='';
+    for(var i=0;i<N;i++) h+='<span class="sc-s'+(i<p.dots?' on':'')+'">'+U.icon(i===N-1?'gift':'scissors')+'</span>';
+    return '<div class="sc'+(p.rewardAvailable?' is-full':'')+'"><p class="sc-h"><b>Club IMPECCUR</b><span>'+(p.rewardAvailable?p.stamps+' sellos':p.dots+' de '+N+' sellos')+'</span></p>'+
+      '<div class="sc-d" role="img" aria-label="'+p.dots+' de '+N+' sellos">'+h+'</div>'+
+      '<p class="sc-t">'+S.esc(statusText(p))+'</p>'+
+      '<p class="sc-r">Cada visita suma un sello. La que pagas con descuento, no.</p></div>';
   }
   function log(customer){
     var list=(customer.stampLog||[]).slice().sort(function(a,b){return (a.at||'')<(b.at||'')?1:-1});
-    if(!list.length) return '<p class="p-muted">Todavía no hay movimientos de sellos.</p>';
-    var html='<div class="stamp-log">';
-    list.forEach(function(l){
-      var sign=l.delta>0?'+'+l.delta:String(l.delta);
-      html+='<div class="stamp-log-row"><span class="stamp-log-delta'+(l.delta>0?' plus':' minus')+'">'+sign+'</span><span class="stamp-log-reason">'+S.esc(l.reason||'')+'</span><span class="stamp-log-at">'+S.esc(S.fmtDateTime(l.at))+'</span></div>';
-    });
-    return html+'</div>';
+    if(!list.length) return '<p class="dim">Todavía no hay movimientos.</p>';
+    return '<ul class="lg-l">'+list.map(function(l){
+      return '<li><b class="'+(l.delta>0?'up':'dn')+'">'+(l.delta>0?'+'+l.delta:'−'+Math.abs(l.delta))+'</b> '+S.esc(String(l.reason||'').replace(' · ',': '))+'<span>'+S.esc(S.fmtDateTime(l.at).replace(' · ',', '))+'</span></li>';
+    }).join('')+'</ul>';
   }
 
-  IMP.loyalty = {card:card, dotsHtml:dotsHtml, statusText:statusText, log:log};
+  IMP.loyalty = {card:card, statusText:statusText, log:log};
 })();

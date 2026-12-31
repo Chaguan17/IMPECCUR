@@ -5,12 +5,18 @@ window.IMP = window.IMP || {};
 
   /* ════════════════════════════════════════════════════════════════════
      DIRECTO DE KICK
-     Cambia CHANNEL por el canal que quieras mostrar (sin @ ni URL).
-     Ejemplo: var CHANNEL = 'impeccur';
+     Canales en orden de preferencia (sin @ ni URL): se muestra el primero que esté emitiendo.
+     Los de ahora son de ejemplo: emiten casi todo el día y ninguno está marcado como +18.
+     Cuando la barbería tenga el suyo, ponlo el primero: ['impeccur', 'applications', …]
      - El vídeo usa el reproductor oficial: https://player.kick.com/CANAL
      - El chat usa la vista popout (solo chat): https://kick.com/popout/CANAL/chat
      ════════════════════════════════════════════════════════════════════ */
-  var CHANNEL = 'edil354';
+  var CHANNELS = [
+    'applications',    // música lofi con un escritorio de neón y lluvia
+    'mautowa-cats',    // varias cámaras siguiendo a dos gatos
+    'wildlifecam'      // un jardín con mapaches, ardillas y pájaros
+  ];
+  var CHECK_MS = 2500; // si Kick tarda más en contestar, se carga el primero sin esperar
 
   /* Tamaño por defecto (grande) y presets en píxeles (ancho total, alto, ancho del chat).
      La sección no muestra controles: el tamaño solo se cambia desde la API IMP.stream. */
@@ -67,10 +73,30 @@ window.IMP = window.IMP || {};
     return state;
   }
 
+  /* ¿Está emitiendo? true / false, o null si Kick no contesta. */
+  function isLive(slug){
+    if(!window.fetch) return Promise.resolve(null);
+    return new Promise(function(done){
+      var t = setTimeout(function(){ done(null); }, CHECK_MS);
+      fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug))
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ clearTimeout(t); done(j ? !!(j.livestream && j.livestream.is_live) : null); })
+        .catch(function(){ clearTimeout(t); done(null); });
+    });
+  }
+  /* El primero de la lista que emite; si no se puede saber o no emite ninguno, el primero. */
+  function pickChannel(list){
+    return Promise.all(list.map(isLive)).then(function(live){
+      var i = live.indexOf(true);
+      return list[i < 0 ? 0 : i];
+    });
+  }
+
   /* Carga los dos iframes (solo vídeo + solo chat) apuntando al canal. */
-  function initEmbed(){
-    var slug = String(CHANNEL || '').replace(/^@/, '').trim();
+  function initEmbed(slug){
+    slug = String(slug || '').replace(/^@/, '').trim();
     if(!slug) return;
+    IMP.stream.channel = slug;
     var link = $('stream-channel-link');
     var video = $('stream-video');
     var chat = $('stream-chat-frame');
@@ -90,15 +116,25 @@ window.IMP = window.IMP || {};
   }
 
   function init(){
-    initEmbed();
     apply(state, false);
+    var stage = $('stream-stage'), started = false;
+    if(!stage || !CHANNELS.length) return;
+    function start(){
+      if(started) return;
+      started = true;
+      if(CHANNELS.length === 1) initEmbed(CHANNELS[0]); else pickChannel(CHANNELS).then(initEmbed);
+    }
+    // Se decide al acercarse a la sección, no al abrir la web
+    if(!('IntersectionObserver' in window)){ start(); return; }
+    var io = new IntersectionObserver(function(es){
+      if(es.some(function(e){ return e.isIntersecting; })){ io.disconnect(); start(); }
+    }, { rootMargin: '900px 0px' });
+    io.observe(stage);
   }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-
   /* API para ajustar el tamaño desde consola: IMP.stream.set(900, 500, 300) */
   IMP.stream = {
-    channel: CHANNEL,
+    channel: null,        // el que se está mostrando
+    channels: CHANNELS,
     presets: PRESETS,
     limits: LIMITS,
     defaults: DEFAULTS,
@@ -106,4 +142,7 @@ window.IMP = window.IMP || {};
     set: function(w, h, cw){ apply({ w: w, h: h, cw: cw }, true); return { w: state.w, h: state.h, cw: state.cw }; },
     reset: function(){ apply(DEFAULTS, true); return { w: state.w, h: state.h, cw: state.cw }; }
   };
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

@@ -172,7 +172,7 @@ window.IMP = window.IMP || {};
       box.innerHTML=summary+
         '<div class="stripe-note" style="margin:0">Pago con tarjeta <strong>simulado</strong> (demo): no se cobra nada real y no se piden datos bancarios. La reserva queda confirmada al pulsar el botón.</div>';
       var c=null;
-      try{ c=S.findCustomerByEmail(localStorage.getItem(SESSION_KEY)||''); }catch(e){}
+      try{ c=S.findCustomerByEmail(S.kv.get(SESSION_KEY)); }catch(e){}
       if(!c && this.bar){ /* sin sesión: campos vacíos */ }
       var nm=$('book-name'), em=$('book-email'), ph=$('book-phone');
       if(c){
@@ -204,7 +204,7 @@ window.IMP = window.IMP || {};
           if(/hueco/i.test(res.error||'')){ self.time=null; }
           return;
         }
-        try{ localStorage.setItem(SESSION_KEY, res.customer.email); }catch(e){}
+        S.kv.set(SESSION_KEY, res.customer.email);
         var bk=res.booking;
         $('book-ref').textContent='Ref: '+bk.id;
         $('book-summary').innerHTML='<strong>'+S.esc(bk.serviceName)+'</strong> · '+bk.time+'–'+bk.end+' · '+S.niceDate(bk.date)+'<br>con <strong>'+S.esc(bk.barberName)+'</strong> ('+S.esc(bk.barberRole)+') · '+bk.price+' €';

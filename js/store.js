@@ -4,12 +4,13 @@ window.IMP = window.IMP || {};
   var IMP = window.IMP;
   var KEY='impeccur_db_v2', OLD_KEY='impeccur_bookings_v1', TZ='Europe/Madrid';
 
+  /* name: en la carta · short: en la agenda · say: dentro de una frase o de un WhatsApp */
   var SERVICES = [
-    {id:'corte',name:'Corte de caballero',dur:35,price:15},
-    {id:'fade',name:'Taper fade · Low fade',dur:35,price:15},
-    {id:'cejas',name:'Corte + cejas',dur:35,price:18},
-    {id:'barba',name:'Corte + arreglo de barba',dur:65,price:23},
-    {id:'jubilado',name:'Jubilado · Corte',dur:30,price:10}
+    {id:'corte',name:'Corte de caballero',short:'Corte',say:'corte de caballero',dur:35,price:15},
+    {id:'fade',name:'Taper fade · Low fade',short:'Fade',say:'taper o low fade',dur:35,price:15},
+    {id:'cejas',name:'Corte + cejas',short:'Corte + cejas',say:'corte + cejas',dur:35,price:18},
+    {id:'barba',name:'Corte + arreglo de barba',short:'Corte + barba',say:'corte + arreglo de barba',dur:65,price:23},
+    {id:'jubilado',name:'Jubilado · Corte',short:'Jubilado',say:'corte de jubilado',dur:30,price:10}
   ];
 
   var BARBERS = [
@@ -25,12 +26,26 @@ window.IMP = window.IMP || {};
 
   var REWARD = {stamps:5, discount:15};
   var CANCEL_HOURS = 2;
+  var STEP = 30;     // rejilla de horas que se ofrecen (minutos)
+  var PACK = true;   // ofrecer también la hora justo al acabar otra cita (10:35, 11:10…) para no perder huecos
+
+  /* ---------- almacenamiento: localStorage o, si el navegador lo bloquea, memoria ---------- */
+  var mem={}, ls=null;
+  try{ localStorage.setItem('__imp','1'); localStorage.removeItem('__imp'); ls=localStorage; }catch(e){ ls=null; }
+  var kv={
+    get:function(k){ if(ls){ try{ return ls.getItem(k); }catch(e){} } return mem[k]==null?null:mem[k]; },
+    set:function(k,v){ if(ls){ try{ ls.setItem(k,v); return; }catch(e){ console.error('IMP store: sin espacio, sigo en memoria', e); ls=null; } } mem[k]=v; },
+    del:function(k){ if(ls){ try{ ls.removeItem(k); }catch(e){} } delete mem[k]; }
+  };
 
   /* ---------- utilidades de fecha (Europe/Madrid) ---------- */
   function pad(n){return (n<10?'0':'')+n}
+  var _fmts={}, _msCache={};
+  function fmtES(k, opts){ return _fmts[k]||(_fmts[k]=new Intl.DateTimeFormat('es-ES', opts)); }
   function partsInTZ(ms, opts){
-    var p={};
-    new Intl.DateTimeFormat('en-GB', Object.assign({timeZone:TZ}, opts)).formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});
+    var k=JSON.stringify(opts), p={};
+    var f=_fmts[k]||(_fmts[k]=new Intl.DateTimeFormat('en-GB', Object.assign({timeZone:TZ}, opts)));
+    f.formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});
     return p;
   }
   function today(){
@@ -54,16 +69,17 @@ window.IMP = window.IMP || {};
     return asUTC-ms;
   }
   function madridMs(date,time){
+    var key=date+'T'+time; if(_msCache[key]!=null) return _msCache[key];
     var d=date.split('-').map(Number), t=String(time).split(':').map(Number);
     var guess=Date.UTC(d[0],d[1]-1,d[2],t[0],t[1]);
     var off=tzOffset(guess), ts=guess-off, off2=tzOffset(ts);
     if(off2!==off) ts=guess-off2;
-    return ts;
+    return (_msCache[key]=ts);
   }
   function startMs(b){return madridMs(b.date,b.time)}
   function endMs(b){return startMs(b)+b.dur*60000}
   function niceDate(date){
-    var s=new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+    var s=fmtES('nice',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
     return s.charAt(0).toUpperCase()+s.slice(1);
   }
   function dayLabel(date){
@@ -71,13 +87,23 @@ window.IMP = window.IMP || {};
     if(date===addDays(today(),1)) return 'Mañana';
     return niceDate(date);
   }
+  function longDate(date){
+    return fmtES('long',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+  }
+  /* "Hoy a las 16:00", "Mañana a las 16:00", "Viernes 8 de enero a las 16:00" */
+  function whenText(date,time){
+    var t0=today(), d=date===t0?'Hoy':date===addDays(t0,1)?'Mañana':longDate(date).replace(',','');
+    return d.charAt(0).toUpperCase()+d.slice(1)+(time?' a las '+time:'');
+  }
+  function weekStart(date){ return addDays(date, -((new Date(date+'T12:00:00Z').getUTCDay()+6)%7)); }
+  function daysBetween(a,b){ return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5); }
   function fmtDateTime(iso){
     try{
-      return new Intl.DateTimeFormat('es-ES',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)).replace(',',' ·');
+      return fmtES('dt',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)).replace(',',' ·');
     }catch(e){return iso}
   }
   function fmtTime(iso){
-    try{return new Intl.DateTimeFormat('es-ES',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso))}catch(e){return ''}
+    try{return fmtES('t',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso))}catch(e){return ''}
   }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function genId(prefix){return prefix+'-'+Math.random().toString(36).slice(2,8).toUpperCase()}
@@ -92,7 +118,7 @@ window.IMP = window.IMP || {};
       confirmation:{on:true},
       reminder24:{on:true,hours:24},
       reminder2:{on:true,hours:2},
-      postVisit:{on:true},
+      postVisit:{on:true,minutes:30},
       reactivation:{on:true,days:30},
       change:{on:true}
     };
@@ -144,7 +170,7 @@ window.IMP = window.IMP || {};
     });
   }
   function blank(){
-    return {version:2, seeded:false, customers:[], bookings:[], blocks:[], messages:[], reviews:[], rules:defaultRules(), templates:defaultTemplates()};
+    return {version:2, customers:[], bookings:[], blocks:[], messages:[], reviews:seedReviews(), rules:defaultRules(), templates:defaultTemplates()};
   }
   function normalize(db){
     if(!db || typeof db!=='object') db=blank();
@@ -157,7 +183,13 @@ window.IMP = window.IMP || {};
     Object.keys(dt).forEach(function(k){ if(typeof db.templates[k]!=='string') db.templates[k]=dt[k]; });
     return db;
   }
-  function _write(db){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ console.error('IMP store: no se pudo guardar', e); } }
+  /* La última base leída se queda en memoria. Se compara con la guardada como mucho una vez por segundo,
+     al volver a la pestaña, cuando otra pestaña avisa de un cambio y siempre antes de modificar algo (fresh). */
+  var _raw=null, _db=null, _at=0;
+  function _write(db){ var s=JSON.stringify(db); kv.set(KEY,s); _raw=s; _db=db; _at=Date.now(); }
+  window.addEventListener('storage', function(e){ if(e.key===KEY || e.key===null) _at=0; });
+  document.addEventListener('visibilitychange', function(){ _at=0; });
+  function fresh(){ _at=0; return load(); }
 
   var subs=[];
   function on(fn){ if(typeof fn==='function') subs.push(fn); }
@@ -172,21 +204,22 @@ window.IMP = window.IMP || {};
   }
 
   function load(){
-    var raw=null;
-    try{ raw=localStorage.getItem(KEY); }catch(e){}
-    var db=null;
+    var now=Date.now();
+    if(_db && now>=_at && now-_at<1000) return _db;
+    var raw=kv.get(KEY), db=null, t0=today();
+    if(raw && raw===_raw && _db && (!IMP.demo || _db.demoDate===t0)){ _at=now; return _db; }
     if(raw){ try{ db=JSON.parse(raw); }catch(e){ db=null; } }
-    if(db){ return normalize(db); }
-    db=blank();
-    migrateV1(db);
-    if(!db.seeded && !db.customers.length){ seedIfNeeded(db); }
-    db.seeded=true;
-    _write(db);
+    var dirty=!db;
+    db=normalize(db);
+    if(dirty) migrateV1(db);
+    // Datos de ejemplo (js/demo-data.js): se rehacen cada día para que la agenda nunca salga vacía
+    if(IMP.demo && db.demoDate!==t0){ IMP.demo.refresh(db); dirty=true; }
+    if(dirty) _write(db); else { _raw=raw; _db=db; _at=now; }
     return db;
   }
 
   function reset(){
-    try{ localStorage.removeItem(KEY); }catch(e){}
+    kv.del(KEY); _raw=null; _db=null; _at=0;
     var db=load();
     if(IMP.auto){ try{ IMP.auto.tick(true); }catch(e){} }
     _notifySubs();
@@ -196,7 +229,8 @@ window.IMP = window.IMP || {};
   /* ---------- clientes ---------- */
   function findCustByEmailDb(db,email){
     email=String(email||'').trim().toLowerCase();
-    for(var i=0;i<db.customers.length;i++) if(db.customers[i].email.toLowerCase()===email) return db.customers[i];
+    if(!email) return null;   // las citas dadas por teléfono pueden no tener correo
+    for(var i=0;i<db.customers.length;i++) if(String(db.customers[i].email||'').toLowerCase()===email) return db.customers[i];
     return null;
   }
   function findCustByIdDb(db,id){
@@ -247,17 +281,36 @@ window.IMP = window.IMP || {};
     var svc=serviceById(serviceId); if(!svc) return [];
     var dur=svc.dur, spans=HOURS[dow(date)]||[], t0=today(), nmin=nowMin(), out=[];
     var busy=busyIntervalsDb(db,date,barberId,excludeId);
+    function statusAt(t){
+      if(date<t0 || (date===t0 && t<=nmin)) return 'past';
+      for(var i=0;i<busy.length;i++){ if(t<busy[i][1] && t+dur>busy[i][0]) return 'taken'; }
+      return 'free';
+    }
     spans.forEach(function(sp){
-      for(var t=sp[0]; t+dur<=sp[1]; t+=30){
-        var st='free';
-        if(date<t0 || (date===t0 && t<=nmin)) st='past';
-        else {
-          for(var i=0;i<busy.length;i++){ if(t<busy[i][1] && t+dur>busy[i][0]){ st='taken'; break; } }
-        }
-        out.push({time:fmt(t),status:st,taken:st==='taken',disabled:st!=='free'});
-      }
+      var starts={}, t;
+      for(t=sp[0]; t+dur<=sp[1]; t+=STEP) starts[t]=statusAt(t);
+      // Con cortes de 35 min y rejilla de 30, cada cita bloqueaba una hora entera.
+      // Se ofrece además el minuto en que acaba la cita anterior, si cabe el servicio.
+      if(PACK) busy.forEach(function(b){
+        var e=Math.ceil(b[1]/5)*5;
+        if(e>=sp[0] && e+dur<=sp[1] && starts[e]==null && statusAt(e)==='free') starts[e]='free';
+      });
+      Object.keys(starts).map(Number).sort(function(a,b){return a-b}).forEach(function(m){
+        var st=starts[m];
+        out.push({time:fmt(m),status:st,taken:st==='taken',disabled:st!=='free',barberId:barberId});
+      });
     });
     return out;
+  }
+  /* Huecos libres con cualquier barbero: el primero que pueda a cada hora */
+  function slotsAnyDb(db, date, serviceId, excludeId){
+    var by={};
+    BARBERS.forEach(function(bar){
+      slotsForDb(db,date,bar.id,serviceId,excludeId).forEach(function(s){
+        if(!by[s.time] || (by[s.time].status!=='free' && s.status==='free')) by[s.time]=s;
+      });
+    });
+    return Object.keys(by).sort().map(function(k){return by[k]});
   }
   function slotAtDb(db,date,barberId,serviceId,time,excludeId){
     var slots=slotsForDb(db,date,barberId,serviceId,excludeId);
@@ -276,20 +329,29 @@ window.IMP = window.IMP || {};
   }
 
   /* ---------- mutaciones de reservas ---------- */
+  /* data.by: 'client' (web) o 'staff' (el barbero la apunta: por teléfono, WhatsApp o en el local).
+     Desde el local el correo es opcional, se puede pasar customerId, y walkIn:true vale para "pasa ahora mismo". */
   function createBooking(data){
-    var db=load();
+    var db=fresh(), staff=data.by==='staff';
     var svc=serviceById(data.serviceId), bar=barberById(data.barberId);
     if(!svc||!bar) return {ok:false,error:'Servicio o barbero no válido.'};
     var name=String(data.name||'').trim(), email=String(data.email||'').trim().toLowerCase(), phone=String(data.phone||'').trim();
-    if(!name) return {ok:false,error:'Escribe tu nombre.'};
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return {ok:false,error:'Revisa el correo electrónico.'};
+    var c=data.customerId?findCustByIdDb(db,data.customerId):null;
+    if(!c){
+      if(!name) return {ok:false,error:staff?'Escribe el nombre del cliente.':'Escribe tu nombre.'};
+      if((email||!staff) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return {ok:false,error:'Revisa el correo electrónico.'};
+    }
     if(!data.date||!data.time) return {ok:false,error:'Elige fecha y hora.'};
-    if(!canBookSlotDb(db,data.date,bar.id,svc.id,data.time,null)) return {ok:false,error:'Ese hueco ya no está disponible. Elige otro.'};
-    var c=findCustByEmailDb(db,email);
+    if(staff && data.walkIn){
+      var clash=clashDb(db,data.date,bar.id,toMin(data.time),svc.dur,null);
+      if(data.date!==today()) return {ok:false,error:'Solo se puede pasar sin cita hoy.'};
+      if(clash) return {ok:false,error:'No cabe: '+clash+'.'};
+    } else if(!canBookSlotDb(db,data.date,bar.id,svc.id,data.time,null)) return {ok:false,error:'Ese hueco ya no está disponible. Elige otro.'};
+    if(!c) c=findCustByEmailDb(db,email);
     if(!c){
       c={id:genId('c'),name:name,email:email,phone:phone,createdAt:nowIso(),stamps:0,stampLog:[],notes:''};
       db.customers.push(c);
-    } else {
+    } else if(!data.customerId){
       if(name) c.name=name;
       if(phone) c.phone=phone;
     }
@@ -298,18 +360,32 @@ window.IMP = window.IMP || {};
       id:genId('IMP'), customerId:c.id, serviceId:svc.id, serviceName:svc.name, dur:svc.dur,
       price:svc.price, listPrice:svc.price, barberId:bar.id, barberName:bar.name, barberRole:bar.role,
       date:data.date, time:data.time, end:fmt(toMin(data.time)+svc.dur),
-      status:'confirmed', rewardApplied:false, stampAwarded:false, notes:'',
+      status:'confirmed', source:staff?'local':'web', rewardApplied:false, stampAwarded:false, notes:String(data.notes||'').trim(),
       createdAt:now, updatedAt:now,
-      history:[{at:now,type:'created',by:data.by||'client',detail:'Reserva creada'+(data.by==='staff'?' desde recepción':'')}]
+      history:[{at:now,type:'created',by:data.actor||data.by||'client',detail:staff?'Apuntada desde el local':'Reservada en la web'}]
     };
     db.bookings.push(b);
     _write(db);
     afterChange();
     return {ok:true,booking:b,customer:c};
   }
+  /* Con qué choca una franja: "Miguel tiene cita a las 11:30" · "bloqueo de 16:00 a 17:00" */
+  function clashDb(db, date, barberId, startMin, dur, excludeId){
+    var end=startMin+dur, i, b, k, c;
+    for(i=0;i<db.bookings.length;i++){
+      b=db.bookings[i];
+      if(b.date!==date || b.barberId!==barberId || b.id===excludeId || (b.status!=='confirmed'&&b.status!=='completed')) continue;
+      if(startMin<toMin(b.time)+b.dur && end>toMin(b.time)){ c=findCustByIdDb(db,b.customerId); return (c?c.name.split(' ')[0]:'otro cliente')+' tiene cita a las '+b.time; }
+    }
+    for(i=0;i<db.blocks.length;i++){
+      k=db.blocks[i];
+      if(k.date===date && (!k.barberId || k.barberId===barberId) && startMin<toMin(k.end) && end>toMin(k.start)) return 'hay un bloqueo de '+k.start+' a '+k.end;
+    }
+    return '';
+  }
 
   function rescheduleBooking(id, changes, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='confirmed') return {ok:false,error:'Solo se pueden reprogramar citas confirmadas.'};
     if(by==='client' && !canModify(b)) return {ok:false,error:'Ya no puedes cambiar esta cita (límite: 2 h antes).'};
@@ -317,18 +393,18 @@ window.IMP = window.IMP || {};
     if(!bar) return {ok:false,error:'Barbero no válido.'};
     if(!changes.date||!changes.time) return {ok:false,error:'Elige fecha y hora.'};
     if(!canBookSlotDb(db,changes.date,barId,b.serviceId,changes.time,id)) return {ok:false,error:'Ese hueco ya no está disponible.'};
-    var now=nowIso();
-    var oldLabel=b.date+' '+b.time;
+    var now=nowIso(), prev={date:b.date,time:b.time,barberId:b.barberId};
+    var oldLabel=niceDate(b.date)+' '+b.time;
     b.date=changes.date; b.time=changes.time; b.barberId=barId; b.barberName=bar.name; b.barberRole=bar.role;
     b.end=fmt(toMin(changes.time)+b.dur); b.updatedAt=now;
-    b.history.push({at:now,type:'rescheduled',by:by||'client',detail:'Movida de '+oldLabel+' a '+b.date+' '+b.time});
+    b.history.push({at:now,type:'rescheduled',by:by||'client',detail:'Movida de '+oldLabel+' a '+niceDate(b.date)+' '+b.time});
     _write(db);
     afterChange();
-    return {ok:true,booking:b};
+    return {ok:true,booking:b,prev:prev};
   }
 
   function cancelBooking(id, by, reason){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='confirmed') return {ok:false,error:'Solo se pueden cancelar citas confirmadas.'};
     if(by==='client' && !canModify(b)) return {ok:false,error:'Ya no puedes cancelar esta cita (límite: 2 h antes).'};
@@ -345,9 +421,10 @@ window.IMP = window.IMP || {};
   }
 
   function completeBooking(id, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='confirmed') return {ok:false,error:'Solo se pueden completar citas confirmadas.'};
+    if(b.date>today()) return {ok:false,error:'Esta cita es de otro día. Muévela a hoy antes de completarla.'};
     var now=nowIso(), c=findCustByIdDb(db,b.customerId);
     b.status='completed'; b.completedAt=now; b.updatedAt=now;
     var detail='Completada';
@@ -366,7 +443,7 @@ window.IMP = window.IMP || {};
   }
 
   function noShowBooking(id, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='confirmed') return {ok:false,error:'Solo se puede marcar como no presentada una cita confirmada.'};
     var now=nowIso(), c=findCustByIdDb(db,b.customerId);
@@ -382,9 +459,13 @@ window.IMP = window.IMP || {};
   }
 
   function reopenBooking(id, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
-    if(b.status!=='completed') return {ok:false,error:'Solo se pueden reabrir citas completadas.'};
+    if(b.status!=='completed' && b.status!=='noshow') return {ok:false,error:'Solo se pueden reabrir citas completadas o marcadas como no presentadas.'};
+    if(b.status==='noshow'){
+      var clash=clashDb(db,b.date,b.barberId,toMin(b.time),b.dur,b.id);
+      if(clash) return {ok:false,error:'No se puede reabrir: '+clash+'.'};
+    }
     var now=nowIso(), c=findCustByIdDb(db,b.customerId);
     if(b.stampAwarded && c){
       applyStampDb(db,c,-1,'Reapertura de cita',{bookingId:b.id,by:by||'encargado',at:now});
@@ -397,7 +478,7 @@ window.IMP = window.IMP || {};
   }
 
   function reactivateBooking(id, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='cancelled') return {ok:false,error:'Solo se pueden reactivar citas canceladas.'};
     if(startMs(b)<=Date.now()) return {ok:false,error:'La cita ya está en el pasado.'};
@@ -411,7 +492,7 @@ window.IMP = window.IMP || {};
   }
 
   function applyReward(bookingId, by){
-    var db=load(), b=findBooking(db,bookingId);
+    var db=fresh(), b=findBooking(db,bookingId);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     if(b.status!=='confirmed') return {ok:false,error:'Aplica la recompensa sobre una cita confirmada.'};
     if(b.rewardApplied) return {ok:false,error:'Esta cita ya tiene la recompensa aplicada.'};
@@ -426,8 +507,21 @@ window.IMP = window.IMP || {};
     return {ok:true,booking:b};
   }
 
+  function removeReward(bookingId, by){
+    var db=fresh(), b=findBooking(db,bookingId);
+    if(!b) return {ok:false,error:'Cita no encontrada.'};
+    if(b.status!=='confirmed' || !b.rewardApplied) return {ok:false,error:'Esta cita no tiene ningún descuento que quitar.'};
+    var now=nowIso(), c=findCustByIdDb(db,b.customerId);
+    b.rewardApplied=false; b.price=b.listPrice; b.updatedAt=now;
+    if(c) applyStampDb(db,c,REWARD.stamps,'Descuento guardado para otra visita',{bookingId:b.id,by:by||'client',at:now});
+    b.history.push({at:now,type:'reward',by:by||'client',detail:'Descuento retirado'});
+    _write(db);
+    afterChange();
+    return {ok:true,booking:b};
+  }
+
   function adjustStamps(customerId, delta, reason, by){
-    var db=load(), c=findCustByIdDb(db,customerId);
+    var db=fresh(), c=findCustByIdDb(db,customerId);
     if(!c) return {ok:false,error:'Cliente no encontrado.'};
     applyStampDb(db,c,delta,reason||'Ajuste manual',{by:by||'encargado'});
     _write(db);
@@ -436,18 +530,20 @@ window.IMP = window.IMP || {};
   }
 
   function updateCustomer(id, patch){
-    var db=load(), c=findCustByIdDb(db,id);
+    var db=fresh(), c=findCustByIdDb(db,id);
     if(!c) return {ok:false,error:'Cliente no encontrado.'};
     if(patch.name!=null && String(patch.name).trim()) c.name=String(patch.name).trim();
     if(patch.phone!=null) c.phone=String(patch.phone).trim();
-    if(patch.notes!=null) c.notes=String(patch.notes);
+    if(patch.notes!=null) c.notes=String(patch.notes);         // nota interna del equipo: el cliente no la ve
+    if(patch.prefs!=null) c.prefs=String(patch.prefs).trim();   // lo que el cliente cuenta sobre su corte
+    if(patch.wa!=null) c.wa=!!patch.wa;                         // acepta avisos por WhatsApp
     _write(db);
     afterChange();
     return {ok:true,customer:c};
   }
 
   function setBookingNote(id, text, by){
-    var db=load(), b=findBooking(db,id);
+    var db=fresh(), b=findBooking(db,id);
     if(!b) return {ok:false,error:'Cita no encontrada.'};
     b.notes=String(text||''); b.updatedAt=nowIso();
     _write(db);
@@ -456,27 +552,38 @@ window.IMP = window.IMP || {};
   }
 
   /* ---------- bloqueos ---------- */
-  function addBlock(data){
-    var db=load();
-    if(!data.date) return {ok:false,error:'Indica la fecha.'};
+  function blockConflicts(data){
+    if(!data.date||!data.start||!data.end) return [];
     var s=toMin(data.start), e=toMin(data.end);
-    if(!(e>s)) return {ok:false,error:'La hora de fin debe ser posterior al inicio.'};
-    if(data.start<'00:00'||data.end>'23:59') return {ok:false,error:'Horario no válido.'};
-    var bar=data.barberId||null;
-    if(bar && !barberById(bar)) return {ok:false,error:'Barbero no válido.'};
-    var k={id:genId('blk'), barberId:bar, date:data.date, start:data.start, end:data.end, reason:String(data.reason||'').trim()||'No disponible', createdAt:nowIso()};
-    db.blocks.push(k);
-    _write(db);
-    afterChange();
-    return {ok:true,block:k};
+    return load().bookings.filter(function(b){
+      return b.status==='confirmed' && b.date===data.date && (!data.barberId || b.barberId===data.barberId) && toMin(b.time)<e && toMin(b.time)+b.dur>s;
+    }).sort(function(a,b){return a.time<b.time?-1:1});
   }
-  function removeBlock(id){
-    var db=load(), before=db.blocks.length;
-    db.blocks=db.blocks.filter(function(k){return k.id!==id});
-    if(db.blocks.length===before) return {ok:false,error:'Bloqueo no encontrado.'};
+  /* Uno o varios días a la vez (vacaciones). Los que se crean juntos comparten "group" y se quitan juntos. */
+  function addBlocks(list){
+    if(!list || !list.length) return {ok:false,error:'Indica la fecha.'};
+    for(var i=0;i<list.length;i++){
+      var d=list[i];
+      if(!d.date) return {ok:false,error:'Indica la fecha.'};
+      if(!(toMin(d.end)>toMin(d.start))) return {ok:false,error:'La hora de fin debe ser posterior al inicio.'};
+      if(d.barberId && !barberById(d.barberId)) return {ok:false,error:'Barbero no válido.'};
+    }
+    var db=fresh(), group=genId('grp'), out=list.map(function(d){
+      return {id:genId('blk'), group:group, barberId:d.barberId||null, date:d.date, start:d.start, end:d.end, reason:String(d.reason||'').trim()||'No disponible', createdAt:nowIso()};
+    });
+    db.blocks=db.blocks.concat(out);
     _write(db);
     afterChange();
-    return {ok:true};
+    return {ok:true,blocks:out};
+  }
+  function addBlock(data){ var r=addBlocks([data]); return r.ok?{ok:true,block:r.blocks[0]}:r; }
+  function removeBlock(idOrGroup){
+    var db=fresh(), gone=db.blocks.filter(function(k){return k.id===idOrGroup || k.group===idOrGroup});
+    if(!gone.length) return {ok:false,error:'Bloqueo no encontrado.'};
+    db.blocks=db.blocks.filter(function(k){return gone.indexOf(k)<0});
+    _write(db);
+    afterChange();
+    return {ok:true,removed:gone};
   }
 
   /* ---------- consultas ---------- */
@@ -495,11 +602,117 @@ window.IMP = window.IMP || {};
     });
     return {visits:visits, spent:spent, noshows:noshows, last:last, upcoming:upcoming};
   }
+  /* Todos los clientes con su resumen, en una sola pasada (para la lista del equipo) */
+  function overviewDb(db){
+    var ix={}, now=Date.now(), out=db.customers.map(function(c){ return ix[c.id]={c:c,visits:0,last:null,upcoming:null,barbers:{}}; });
+    db.bookings.forEach(function(b){
+      var o=ix[b.customerId]; if(!o) return;
+      o.barbers[b.barberId]=1;
+      if(b.status==='completed'){ o.visits++; if(!o.last || b.date+b.time>o.last.date+o.last.time) o.last=b; }
+      else if(b.status==='confirmed' && startMs(b)>now && (!o.upcoming || startMs(b)<startMs(o.upcoming))) o.upcoming=b;
+    });
+    return out;
+  }
   function customerBookingsDb(db, customerId){
     return db.bookings.filter(function(b){return b.customerId===customerId}).sort(function(a,b){
       var ka=a.date+' '+a.time, kb=b.date+' '+b.time;
       return ka<kb?1:ka>kb?-1:0;
     });
+  }
+
+  function median(a){ if(!a.length) return null; a=a.slice().sort(function(x,y){return x-y}); return a[Math.floor((a.length-1)/2)]; }
+
+  /* Costumbres del cliente: lo que suele pedir, con quién, a qué hora y cada cuántos días */
+  function insightsDb(db, customerId){
+    var done=customerBookingsDb(db,customerId).filter(function(b){return b.status==='completed'});
+    var combos={}, best=null, gaps=[], i;
+    done.forEach(function(b,ix){
+      var k=b.serviceId+'|'+b.barberId;
+      if(!combos[k]) combos[k]={serviceId:b.serviceId,barberId:b.barberId,n:0,ix:ix};
+      combos[k].n++;
+    });
+    Object.keys(combos).forEach(function(k){ var c=combos[k]; if(!best || c.n>best.n || (c.n===best.n && c.ix<best.ix)) best=c; });
+    for(i=0;i<done.length-1;i++){ var g=daysBetween(done[i+1].date,done[i].date); if(g>0) gaps.push(g); }
+    return {
+      last:done[0]||null, first:done[done.length-1]||null, usual:best,
+      cadence:median(gaps), minute:median(done.map(function(b){return toMin(b.time)}))
+    };
+  }
+
+  /* Próximos huecos a la hora habitual del cliente, uno por día */
+  function suggestDb(db, customerId, o){
+    var ins=insightsDb(db,customerId), svc=o.serviceId, bar=o.barberId, out=[], t0=today();
+    var target=ins.minute!=null?ins.minute:12*60, from=o.from && o.from>t0?o.from:t0;
+    for(var d=0; d<28 && out.length<(o.n||3); d++){
+      var date=addDays(from,d), free=(bar==='any'?slotsAnyDb(db,date,svc,null):slotsForDb(db,date,bar,svc,null)).filter(function(s){
+        return s.status==='free' && (date!==t0 || toMin(s.time)>=nowMin()+30);
+      });
+      if(!free.length) continue;
+      free.sort(function(a,b){return Math.abs(toMin(a.time)-target)-Math.abs(toMin(b.time)-target)});
+      out.push({date:date,time:free[0].time,barberId:free[0].barberId});
+    }
+    return out;
+  }
+
+  /* Resta tramos: horario de apertura menos bloqueos (y citas) = tiempo libre */
+  function minus(spans, cuts){
+    var out=spans.map(function(s){return s.slice()});
+    cuts.forEach(function(c){
+      var n=[];
+      out.forEach(function(s){
+        if(c[1]<=s[0]||c[0]>=s[1]){ n.push(s); return; }
+        if(c[0]>s[0]) n.push([s[0],c[0]]);
+        if(c[1]<s[1]) n.push([c[1],s[1]]);
+      });
+      out=n;
+    });
+    return out;
+  }
+  function sumSpans(a){ return a.reduce(function(n,s){return n+s[1]-s[0]},0); }
+  function blocksOnDb(db, date, barberId){
+    return db.blocks.filter(function(k){return k.date===date && (!k.barberId || k.barberId===barberId)});
+  }
+  /* Ratos de trabajo de un barbero ese día (apertura menos bloqueos) */
+  function workSpansDb(db, date, barberId){
+    return minus(HOURS[dow(date)]||[], blocksOnDb(db,date,barberId).map(function(k){return [toMin(k.start),toMin(k.end)]}));
+  }
+  /* Ratos libres de un barbero ese día (apertura menos bloqueos y citas) */
+  function freeSpansDb(db, date, barberId){ return minus(HOURS[dow(date)]||[], busyIntervalsDb(db,date,barberId,null)); }
+  /* Si la barbería (o ese barbero) no trabaja en todo el día, el motivo; si no, '' */
+  function closedReasonDb(db, date, barberId){
+    var ids=barberId?[barberId]:BARBERS.map(function(b){return b.id});
+    for(var i=0;i<ids.length;i++) if(workSpansDb(db,date,ids[i]).length) return '';
+    var k=blocksOnDb(db,date,ids[0])[0];
+    return k?k.reason:'Cerrado';
+  }
+
+  /* Números de un periodo, por barbero, por día y por servicio */
+  function rangeStatsDb(db, from, to){
+    var st={from:from,to:to,days:[],barbers:{},services:{},total:null};
+    function zero(){return {done:0,soon:0,nDone:0,nSoon:0,noshow:0,cancelled:0,booked:0,open:0}}
+    st.total=zero();
+    BARBERS.forEach(function(b){st.barbers[b.id]=zero()});
+    var ix={};
+    for(var d=from; d<=to; d=addDays(d,1)){
+      var day={date:d,barbers:{}};
+      BARBERS.forEach(function(b){
+        day.barbers[b.id]=zero();
+        var m=sumSpans(workSpansDb(db,d,b.id));
+        [day.barbers[b.id],st.barbers[b.id],st.total].forEach(function(o){o.open+=m});
+      });
+      st.days.push(day); ix[d]=day;
+    }
+    db.bookings.forEach(function(b){
+      var day=ix[b.date]; if(!day || !day.barbers[b.barberId]) return;
+      [day.barbers[b.barberId],st.barbers[b.barberId],st.total].forEach(function(o){
+        if(b.status==='completed'){ o.done+=b.price; o.nDone++; o.booked+=b.dur; }
+        else if(b.status==='confirmed'){ o.soon+=b.price; o.nSoon++; o.booked+=b.dur; }
+        else if(b.status==='noshow') o.noshow++;
+        else o.cancelled++;
+      });
+      if(b.status==='completed'||b.status==='confirmed') st.services[b.serviceId]=(st.services[b.serviceId]||0)+1;
+    });
+    return st;
   }
 
   /* ---------- reseñas ---------- */
@@ -534,7 +747,7 @@ window.IMP = window.IMP || {};
   }
   function addReview(data){
     data=data||{};
-    var db=load(), bar=barberById(data.barberId);
+    var db=fresh(), bar=barberById(data.barberId);
     if(!bar) return {ok:false,error:'Elige un barbero.'};
     var rating=parseInt(data.rating,10);
     if(!(rating>=1 && rating<=5)) return {ok:false,error:'Elige una puntuación de 1 a 5 estrellas.'};
@@ -572,8 +785,7 @@ window.IMP = window.IMP || {};
 
   /* ---------- migración v1 ---------- */
   function migrateV1(db){
-    var raw=null;
-    try{ raw=localStorage.getItem(OLD_KEY); }catch(e){}
+    var raw=kv.get(OLD_KEY);
     if(!raw) return;
     var arr=[]; try{ arr=JSON.parse(raw)||[] }catch(e){ arr=[] }
     if(!Array.isArray(arr) || !arr.length) return;
@@ -601,103 +813,15 @@ window.IMP = window.IMP || {};
       }
       db.bookings.push(b);
     });
-    if(db.customers.length){
-      db.seeded=true;
-      try{ localStorage.removeItem(OLD_KEY); }catch(e){}
-    }
-  }
-
-  /* ---------- datos semilla ---------- */
-  function seedIfNeeded(db){
-    if(db.seeded) return;
-    db.seeded=true;
-    if(!Array.isArray(db.reviews) || !db.reviews.length) db.reviews=seedReviews();
-    var t0=today();
-
-    var demoCustomers=[
-      {id:'c_carlos',name:'Carlos Martín',email:'carlos@demo.es',phone:'+34 600 111 222',notes:'Degradado bajo, le gusta el 1,5 a los lados.'},
-      {id:'c_javier',name:'Javier Ruiz',email:'javier@demo.es',phone:'+34 600 333 444',notes:'Prefiere cita a última hora.'},
-      {id:'c_andres',name:'Andrés López',email:'andres@demo.es',phone:'+34 600 555 666',notes:''},
-      {id:'c_miguel',name:'Miguel Torres',email:'miguel@demo.es',phone:'+34 600 777 888',notes:''},
-      {id:'c_diego',name:'Diego Navarro',email:'diego@demo.es',phone:'+34 600 999 000',notes:''}
-    ];
-    demoCustomers.forEach(function(c){
-      db.customers.push({id:c.id,name:c.name,email:c.email,phone:c.phone,createdAt:new Date(madridMs(addDays(t0,-90),'10:00')).toISOString(),stamps:0,stampLog:[],notes:c.notes});
-    });
-
-    function addSeedBooking(custId, svcId, barId, date, time, status, createdAtIso){
-      var svc=serviceById(svcId), bar=barberById(barId), c=findCustByIdDb(db,custId);
-      var createdAt=createdAtIso||new Date(Date.now()-3*3600*1000).toISOString();
-      var b={id:genId('IMP'),customerId:custId,serviceId:svc.id,serviceName:svc.name,dur:svc.dur,price:svc.price,listPrice:svc.price,barberId:bar.id,barberName:bar.name,barberRole:bar.role,date:date,time:time,end:fmt(toMin(time)+svc.dur),status:status,rewardApplied:false,stampAwarded:false,notes:'',createdAt:createdAt,updatedAt:createdAt,history:[{at:createdAt,type:'created',by:'client',detail:'Reserva creada'}]};
-      if(status==='completed'){
-        var cms=madridMs(date,time)+svc.dur*60000;
-        b.completedAt=new Date(cms).toISOString(); b.updatedAt=b.completedAt;
-        b.stampAwarded=true;
-        applyStampDb(db,c,1,'Visita completada · '+svc.name,{at:b.completedAt,by:'staff',bookingId:b.id});
-        b.history.push({at:b.completedAt,type:'completed',by:'staff',detail:'Completada · +1 sello'});
-      }
-      db.bookings.push(b);
-      return b;
-    }
-    function pastCreated(date){return new Date(madridMs(addDays(date,-2),'10:00')).toISOString()}
-
-    // Historial de Carlos (3 sellos)
-    addSeedBooking('c_carlos','corte','albert',addDays(t0,-42),'11:00','completed',pastCreated(addDays(t0,-42)));
-    addSeedBooking('c_carlos','barba','yoharison',addDays(t0,-27),'11:30','completed',pastCreated(addDays(t0,-27)));
-    addSeedBooking('c_carlos','corte','albert',addDays(t0,-12),'12:00','completed',pastCreated(addDays(t0,-12)));
-    // Javier: 5 visitas -> recompensa disponible
-    addSeedBooking('c_javier','corte','yoharison',addDays(t0,-75),'11:00','completed',pastCreated(addDays(t0,-75)));
-    addSeedBooking('c_javier','fade','albert',addDays(t0,-59),'12:00','completed',pastCreated(addDays(t0,-59)));
-    addSeedBooking('c_javier','barba','yoharison',addDays(t0,-43),'11:30','completed',pastCreated(addDays(t0,-43)));
-    addSeedBooking('c_javier','corte','albert',addDays(t0,-26),'11:00','completed',pastCreated(addDays(t0,-26)));
-    addSeedBooking('c_javier','cejas','albert',addDays(t0,-9),'12:30','completed',pastCreated(addDays(t0,-9)));
-    // Andrés: 1 visita hace 34 días -> reactivación
-    addSeedBooking('c_andres','corte','albert',addDays(t0,-34),'11:00','completed',pastCreated(addDays(t0,-34)));
-
-    // Próxima cita de Carlos: primer hueco válido a partir de mañana por la tarde
-    (function(){
-      var svc=serviceById('barba'), bar=barberById('yoharison');
-      for(var d=1; d<=7; d++){
-        var date=addDays(t0,d), slots=slotsForDb(db,date,bar.id,svc.id,null);
-        var pick=null;
-        for(var i=0;i<slots.length;i++){ if(slots[i].status==='free' && toMin(slots[i].time)>=16*60){ pick=slots[i]; break; } }
-        if(!pick){ for(var j=0;j<slots.length;j++){ if(slots[j].status==='free'){ pick=slots[j]; break; } } }
-        if(pick){ addSeedBooking('c_carlos',svc.id,bar.id,date,pick.time,'confirmed',new Date(Date.now()-3*3600*1000).toISOString()); break; }
-      }
-    })();
-
-    // Citas de hoy: una futura por barbero o, si ya no quedan huecos, una completada anterior
-    function latestPastToday(barId, svcId){
-      var dur=serviceById(svcId).dur, spans=HOURS[dow(t0)]||[], nmin=nowMin();
-      for(var si=spans.length-1; si>=0; si--){
-        var sp=spans[si];
-        for(var t=sp[1]-dur; t>=sp[0]; t-=30){
-          if(t+dur<=nmin && fitsDb(db,t0,barId,t,dur,null)) return fmt(t);
-        }
-      }
-      return null;
-    }
-    function firstFreeToday(barId, svcId){
-      var slots=slotsForDb(db,t0,barId,svcId,null);
-      for(var i=0;i<slots.length;i++) if(slots[i].status==='free') return slots[i].time;
-      return null;
-    }
-    [['c_miguel','albert'],['c_diego','yoharison']].forEach(function(pair){
-      var free=firstFreeToday(pair[1],'corte');
-      if(free){ addSeedBooking(pair[0],'corte',pair[1],t0,free,'confirmed',new Date(Date.now()-3600*1000).toISOString()); return; }
-      var pastT=latestPastToday(pair[1],'corte');
-      if(pastT){ addSeedBooking(pair[0],'corte',pair[1],t0,pastT,'completed',pastCreated(t0)); }
-    });
-
-    // Un bloqueo de ejemplo dentro de 2 días
-    var blockDate=addDays(t0,2);
-    db.blocks.push({id:genId('blk'),barberId:'albert',date:blockDate,start:'16:00',end:'17:00',reason:'Gestión personal',createdAt:nowIso()});
+    if(db.customers.length) kv.del(OLD_KEY);
   }
 
   window.IMP.store = {
     KEY:KEY, SERVICES:SERVICES, BARBERS:BARBERS, HOURS:HOURS, REWARD:REWARD, CANCEL_HOURS:CANCEL_HOURS, NEGOCIO:'IMPECCUR', TZ:TZ,
-    load:load, _write:_write, reset:reset, on:on, _notifySubs:_notifySubs,
-    today:today, nowMin:nowMin, toMin:toMin, fmt:fmt, addDays:addDays, dow:dow, madridMs:madridMs, niceDate:niceDate, dayLabel:dayLabel,
+    load:load, fresh:fresh, _write:_write, reset:reset, on:on, _notifySubs:_notifySubs,
+    kv:kv,
+    today:today, nowMin:nowMin, toMin:toMin, fmt:fmt, addDays:addDays, daysBetween:daysBetween, weekStart:weekStart, dow:dow, madridMs:madridMs,
+    niceDate:niceDate, dayLabel:dayLabel, longDate:longDate, whenText:whenText,
     fmtDateTime:fmtDateTime, fmtTime:fmtTime, esc:esc, genId:genId, nowIso:nowIso,
     serviceById:serviceById, barberById:barberById,
     findCustomerByEmail:function(email){return findCustByEmailDb(load(),email)},
@@ -707,15 +831,24 @@ window.IMP = window.IMP || {};
     bookings:function(){return load().bookings.slice()},
     bookingsOn:function(barberId,date){return load().bookings.filter(function(b){return b.date===date && (!barberId || b.barberId===barberId)}).sort(function(a,b){return a.time<b.time?-1:a.time>b.time?1:0})},
     bookingById:function(id){return findBooking(load(),id)},
-    slotsFor:function(date,barberId,serviceId,excludeId){return slotsForDb(load(),date,barberId,serviceId,excludeId)},
+    slotsFor:function(date,barberId,serviceId,excludeId){return barberId==='any'?slotsAnyDb(load(),date,serviceId,excludeId):slotsForDb(load(),date,barberId,serviceId,excludeId)},
+    suggestSlots:function(customerId,o){return suggestDb(load(),customerId,o)},
+    insights:function(customerId){return insightsDb(load(),customerId)},
+    freeSpans:function(date,barberId){return freeSpansDb(load(),date,barberId)},
+    workSpans:function(date,barberId){return workSpansDb(load(),date,barberId)},
+    closedReason:function(date,barberId){return closedReasonDb(load(),date,barberId)},
+    clash:function(date,barberId,time,dur){return clashDb(load(),date,barberId,toMin(time),dur,null)},
+    rangeStats:function(from,to){return rangeStatsDb(load(),from,to)},
+    overview:function(){return overviewDb(load())},
     canBookSlot:function(date,barberId,serviceId,time,excludeId){return canBookSlotDb(load(),date,barberId,serviceId,time,excludeId)},
     canModify:canModify, startMs:startMs, endMs:endMs,
     createBooking:createBooking, rescheduleBooking:rescheduleBooking, cancelBooking:cancelBooking,
     completeBooking:completeBooking, noShowBooking:noShowBooking, reopenBooking:reopenBooking, reactivateBooking:reactivateBooking,
-    applyReward:applyReward, adjustStamps:adjustStamps, updateCustomer:updateCustomer, setBookingNote:setBookingNote,
+    applyReward:applyReward, removeReward:removeReward, adjustStamps:adjustStamps, updateCustomer:updateCustomer, setBookingNote:setBookingNote,
     blocks:function(){return load().blocks.slice().sort(function(a,b){return (a.date+a.start)<(b.date+b.start)?-1:1})},
-    addBlock:addBlock, removeBlock:removeBlock,
+    addBlock:addBlock, addBlocks:addBlocks, removeBlock:removeBlock, blockConflicts:blockConflicts,
     reviews:reviewsFor, reviewSummary:reviewSummary, addReview:addReview,
-    stampsProgress:stampsProgress, icsHref:icsHref
+    stampsProgress:stampsProgress, icsHref:icsHref,
+    _x:{fitsDb:fitsDb, slotsForDb:slotsForDb, applyStampDb:applyStampDb, workSpansDb:workSpansDb}   // para js/demo-data.js
   };
 })();
