@@ -65,6 +65,8 @@ window.IMP = window.IMP || {};
   var ICON = {
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
     comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM17 13H7v-2h10v2zm0-3H7V8h10v2z"/></svg>',
     ig: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>'
@@ -87,17 +89,17 @@ window.IMP = window.IMP || {};
     return n+' '+(n===1?one:many);
   }
 
-  /* ---------------- Hero: carrusel aleatorio de reels ---------------- */
+  /* ---------------- Hero: carrusel aleatorio de reels (fondo, sin controles) ---------------- */
   function initHero(){
     var hero = document.querySelector('.hero');
-    var media = $('hero-media'), bar = $('hero-reel-bar'), progress = $('hero-progress'), dotsEl = $('hero-dots');
-    if(!hero || !media || !bar || !progress || !dotsEl || !REELS.length) return;
+    var media = $('hero-media');
+    if(!hero || !media || !REELS.length) return;
 
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var order = shuffle(REELS.map(function(_,i){ return i; }));
     var N = order.length;
     var layers = [];
-    for(var k=0;k<2;k++){
+    for(var k = 0; k < 2; k++){
       var v = document.createElement('video');
       v.className = 'hero-video';
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
@@ -107,7 +109,7 @@ window.IMP = window.IMP || {};
       layers.push(v);
     }
 
-    var active = 0, idx = 0, paused = reduce, offscreen = false, held = false;
+    var active = 0, idx = 0, paused = reduce, offscreen = false, held = false, timer = null;
     function itemAt(pos){ return REELS[order[pos]]; }
 
     function loadLayer(layer, pos){
@@ -124,45 +126,27 @@ window.IMP = window.IMP || {};
       var p = layer.play();
       if(p && p.catch) p.catch(function(){});
     }
-    function updateUi(){
-      var r = itemAt(idx);
-      var num = $('hero-reel-num'), total = $('hero-reel-total'), title = $('hero-reel-title'), label = $('hero-reel-label');
-      if(num) num.textContent = ('0'+(idx+1)).slice(-2);
-      if(total) total.textContent = ('0'+N).slice(-2);
-      if(title) title.textContent = r.title;
-      if(label){
-        label.href = r.url;
-        label.setAttribute('aria-label', 'Reel '+(idx+1)+' de '+N+': '+r.title+'. Abrir en Instagram en una ventana nueva.');
-      }
-      var dots = dotsEl.querySelectorAll('.hero-dot');
-      for(var i=0;i<dots.length;i++){
-        var on = i===idx;
-        dots[i].className = 'hero-dot'+(on?' active':'');
-        if(on) dots[i].setAttribute('aria-current','true'); else dots[i].removeAttribute('aria-current');
-      }
-      var tg = $('hero-toggle');
-      if(tg){
-        tg.innerHTML = paused ? ICON.play : ICON.pause;
-        tg.setAttribute('aria-label', paused ? 'Reproducir carrusel de vídeos' : 'Pausar carrusel de vídeos');
-      }
-    }
-    function restartProgress(){
-      bar.classList.remove('playing');
-      progress.style.animation = 'none';
-      void progress.offsetWidth;
-      progress.style.animation = '';
-      if(!paused && !held) bar.classList.add('playing');
+    function clearTimer(){
+      if(timer){ clearTimeout(timer); timer = null; }
     }
     function pauseAll(){
-      for(var i=0;i<layers.length;i++) layers[i].pause();
-      bar.classList.remove('playing');
+      clearTimer();
+      for(var i = 0; i < layers.length; i++) layers[i].pause();
+    }
+    function schedule(){
+      clearTimer();
+      if(paused || held || N < 2) return;
+      timer = setTimeout(function(){
+        timer = null;
+        go(idx + 1);
+      }, HERO_MS);
     }
     function go(pos){
       pos = ((pos % N) + N) % N;
       if(pos === idx){
         try{ layers[active].currentTime = 0; }catch(e){}
         playLayer(layers[active]);
-        restartProgress();
+        schedule();
         return;
       }
       pauseAll();
@@ -172,30 +156,20 @@ window.IMP = window.IMP || {};
       next.classList.add('active');
       active = nextIdx; idx = pos;
       playLayer(next);
-      updateUi();
-      restartProgress();
-      var following = (idx+1) % N;
-      if(following !== idx) loadLayer(layers[1-active], following);
+      schedule();
+      var following = (idx + 1) % N;
+      if(following !== idx) loadLayer(layers[1 - active], following);
+    }
+    function applyHold(){
+      held = offscreen || !!document.hidden;
+      if(held){ pauseAll(); }
+      else if(!paused){ playLayer(layers[active]); schedule(); }
     }
     function setPaused(p){
       paused = !!p;
       if(paused){ pauseAll(); }
-      else { playLayer(layers[active]); if(!held) bar.classList.add('playing'); }
-      updateUi();
+      else { playLayer(layers[active]); schedule(); }
     }
-    function applyHold(){
-      held = offscreen || !!document.hidden;
-      bar.classList.toggle('hold', held);
-      if(held){ pauseAll(); }
-      else if(!paused){ playLayer(layers[active]); bar.classList.add('playing'); }
-    }
-
-    // Puntos de navegación (orden aleatorio de esta carga)
-    var dh = '';
-    for(var d=0;d<N;d++){
-      dh += '<button type="button" class="hero-dot" data-hero-pos="'+d+'" aria-label="Ver reel '+(d+1)+': '+esc(itemAt(d).title)+'"></button>';
-    }
-    dotsEl.innerHTML = dh;
 
     // Arranque: capa 0 visible, capa 1 precargando el siguiente
     var first = layers[0];
@@ -203,41 +177,28 @@ window.IMP = window.IMP || {};
     first.classList.add('active');
     if(N > 1) loadLayer(layers[1], 1);
     playLayer(first);
-    updateUi();
-    restartProgress();
-    bar.classList.add('ready');
-    bar.style.setProperty('--hero-ms', HERO_MS+'ms');
+    schedule();
 
     layers[0].addEventListener('playing', function(){ media.classList.add('has-video'); });
     layers[1].addEventListener('playing', function(){ media.classList.add('has-video'); });
-
-    var prevBtn = $('hero-prev'), nextBtn = $('hero-next'), tg = $('hero-toggle');
-    if(prevBtn) prevBtn.addEventListener('click', function(){ go(idx-1); });
-    if(nextBtn) nextBtn.addEventListener('click', function(){ go(idx+1); });
-    if(tg) tg.addEventListener('click', function(){ setPaused(!paused); });
-    dotsEl.addEventListener('click', function(e){
-      var b = e.target && e.target.closest ? e.target.closest('[data-hero-pos]') : null;
-      if(!b) return;
-      go(parseInt(b.getAttribute('data-hero-pos'),10));
-    });
-    progress.addEventListener('animationend', function(){
-      if(!paused && !held) go(idx+1);
-    });
-    document.addEventListener('keydown', function(e){
-      if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if(modalOpen) return;
-      var tag = (e.target && e.target.tagName) || '';
-      if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'VIDEO') return;
-      go(idx + (e.key === 'ArrowRight' ? 1 : -1));
-    });
 
     if('IntersectionObserver' in window){
       new IntersectionObserver(function(entries){
         offscreen = !entries[0].isIntersecting;
         applyHold();
-      }, {threshold:.05}).observe(hero);
+      }, {threshold: .05}).observe(hero);
     }
     document.addEventListener('visibilitychange', applyHold);
+
+    IMP.hero = {
+      duration: HERO_MS,
+      order: order.slice(),
+      current: function(){ return { index: idx, reel: itemAt(idx), src: layers[active].getAttribute('src') }; },
+      next: function(){ go(idx + 1); },
+      prev: function(){ go(idx - 1); },
+      setPaused: setPaused,
+      isPaused: function(){ return paused; }
+    };
   }
 
   /* ---------------- Sección Instagram ---------------- */
@@ -278,15 +239,101 @@ window.IMP = window.IMP || {};
 
   /* ---------------- Visor de reels (lightbox) ---------------- */
   var modalOpen = false, modalIdx = 0, lastFocus = null;
+  var uiTimer = null, rafId = 0;
   function statsText(r){
     return r.duration+' · '+nfmt(r.likes,'me gusta','me gusta')+' · '+nfmt(r.comments,'comentario','comentarios');
+  }
+  function fmtTime(sec){
+    if(!isFinite(sec) || sec < 0) return '0:00';
+    var s = Math.floor(sec % 60), m = Math.floor(sec / 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function syncVideoUi(){
+    var video = $('ig-video'), play = $('ig-vplay'), mute = $('ig-vmute');
+    if(!video || !play) return;
+    var playing = !video.paused && !video.ended;
+    play.innerHTML = playing ? ICON.pause : ICON.play;
+    play.setAttribute('aria-label', playing ? 'Pausar vídeo' : 'Reproducir vídeo');
+    play.setAttribute('title', playing ? 'Pausar' : 'Reproducir');
+    if(mute){
+      var muted = video.muted || video.volume === 0;
+      mute.innerHTML = muted ? ICON.mute : ICON.vol;
+      mute.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar vídeo');
+      mute.setAttribute('title', muted ? 'Activar sonido' : 'Silenciar');
+    }
+    var player = $('ig-player');
+    if(player && player.classList) player.classList.toggle('is-paused', !playing);
+  }
+  function updateSeek(){
+    var video = $('ig-video'), seek = $('ig-vseek');
+    if(!video || !seek) return;
+    var d = video.duration;
+    var ratio = (isFinite(d) && d > 0) ? Math.min(1, Math.max(0, video.currentTime / d)) : 0;
+    var pct = (ratio * 100).toFixed(2) + '%';
+    if(document.activeElement !== seek){
+      seek.value = String(Math.round(ratio * 1000));
+      seek.style.setProperty('--p', pct);
+    }
+    seek.setAttribute('aria-valuetext', fmtTime(video.currentTime) + ' de ' + fmtTime(d));
+  }
+  function stopTick(){
+    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+  }
+  function tick(){
+    rafId = 0;
+    if(!modalOpen) return;
+    var video = $('ig-video');
+    if(!video) return;
+    updateSeek();
+    if(!video.paused && !video.ended) rafId = requestAnimationFrame(tick);
+  }
+  function startTick(){
+    stopTick();
+    rafId = requestAnimationFrame(tick);
+  }
+  function showVideoUi(autoHide){
+    var player = $('ig-player');
+    if(!player) return;
+    player.classList.add('show-ui');
+    if(uiTimer){ clearTimeout(uiTimer); uiTimer = null; }
+    var video = $('ig-video');
+    if(autoHide !== false && video && !video.paused && !video.ended){
+      uiTimer = setTimeout(function(){
+        uiTimer = null;
+        var ui = $('ig-video-ui'), active = document.activeElement;
+        if(ui && active && ui.contains(active)) return;
+        var cur = $('ig-player');
+        if(cur && !modalOpen) return;
+        if(video && (video.paused || video.ended)) return;
+        if(cur) cur.classList.remove('show-ui');
+      }, 2400);
+    }
+  }
+  function togglePlay(){
+    var video = $('ig-video');
+    if(!video || !video.src) return;
+    if(video.paused || video.ended){
+      var p = video.play();
+      if(p && p.catch) p.catch(function(){});
+    } else {
+      video.pause();
+    }
+  }
+  function toggleMute(){
+    var video = $('ig-video');
+    if(!video) return;
+    video.muted = !video.muted;
+    if(!video.muted && video.volume === 0) video.volume = 1;
+    syncVideoUi();
+    showVideoUi();
   }
   function openLightbox(i){
     var modal = $('ig-modal'), video = $('ig-video');
     if(!modal || !video) return;
+    var wasOpen = modalOpen;
     modalIdx = ((i % REELS.length) + REELS.length) % REELS.length;
     var r = REELS[modalIdx];
-    if(!modalOpen) lastFocus = document.activeElement;
+    if(!wasOpen) lastFocus = document.activeElement;
     modalOpen = true;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
@@ -299,20 +346,46 @@ window.IMP = window.IMP || {};
     $('ig-modal-meta').textContent = statsText(r);
     $('ig-modal-link').href = r.url;
     $('ig-modal-index').textContent = (modalIdx+1)+' / '+REELS.length;
+
+    stopTick();
+    if(uiTimer){ clearTimeout(uiTimer); uiTimer = null; }
+    var player = $('ig-player');
+    if(player) player.classList.remove('show-ui');
     video.pause();
+    video.muted = false;
     video.poster = r.poster;
+    video.preload = 'auto';
     video.src = r.video;
     try{ video.currentTime = 0; }catch(e){}
+    var seek = $('ig-vseek');
+    if(seek){ seek.value = '0'; seek.style.setProperty('--p', '0%'); }
+    syncVideoUi();
     var p = video.play();
-    if(p && p.catch) p.catch(function(){});
-    var closeBtn = modal.querySelector('.ig-modal-close');
-    if(closeBtn) setTimeout(function(){ try{ closeBtn.focus({preventScroll:true}); }catch(e){ closeBtn.focus(); } }, 30);
+    if(p && p.catch) p.catch(function(){
+      // Si el navegador bloquea el autoplay con sonido, arrancamos silenciado.
+      if(video.paused){
+        video.muted = true;
+        syncVideoUi();
+        var p2 = video.play();
+        if(p2 && p2.catch) p2.catch(function(){});
+      }
+    });
+    if(!wasOpen){
+      var closeBtn = modal.querySelector('.ig-modal-close');
+      if(closeBtn) setTimeout(function(){ try{ closeBtn.focus({preventScroll:true}); }catch(e){ closeBtn.focus(); } }, 30);
+    }
   }
   function closeLightbox(){
     if(!modalOpen) return;
-    var modal = $('ig-modal'), video = $('ig-video');
+    var modal = $('ig-modal'), video = $('ig-video'), player = $('ig-player');
     modalOpen = false;
+    if(uiTimer){ clearTimeout(uiTimer); uiTimer = null; }
+    stopTick();
     if(video){ video.pause(); video.removeAttribute('src'); video.removeAttribute('poster'); try{ video.load(); }catch(e){} }
+    if(player) player.classList.remove('show-ui');
+    var seek = $('ig-vseek');
+    if(seek){ seek.value = '0'; seek.style.setProperty('--p', '0%'); }
+    syncVideoUi();
     if(modal){ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); }
     document.body.classList.remove('ig-lock');
     if(lastFocus && lastFocus.focus){ try{ lastFocus.focus({preventScroll:true}); }catch(e){ lastFocus.focus(); } }
@@ -328,10 +401,64 @@ window.IMP = window.IMP || {};
     if(prev) prev.addEventListener('click', function(){ openLightbox(modalIdx-1); });
     if(next) next.addEventListener('click', function(){ openLightbox(modalIdx+1); });
     if(close) close.addEventListener('click', closeLightbox);
+
+    var video = $('ig-video'), player = $('ig-player'), ui = $('ig-video-ui');
+    var playBtn = $('ig-vplay'), muteBtn = $('ig-vmute'), seek = $('ig-vseek');
+    if(video){
+      video.addEventListener('click', togglePlay);
+      video.addEventListener('play', function(){ syncVideoUi(); startTick(); showVideoUi(true); });
+      video.addEventListener('playing', function(){ syncVideoUi(); startTick(); });
+      video.addEventListener('pause', function(){
+        syncVideoUi(); stopTick(); updateSeek();
+        if(modalOpen && video.paused && !video.ended) showVideoUi(false);
+      });
+      video.addEventListener('ended', function(){ syncVideoUi(); stopTick(); updateSeek(); showVideoUi(false); });
+      video.addEventListener('timeupdate', updateSeek);
+      video.addEventListener('seeked', updateSeek);
+      video.addEventListener('loadedmetadata', function(){ updateSeek(); syncVideoUi(); });
+      video.addEventListener('volumechange', syncVideoUi);
+    }
+    if(playBtn) playBtn.addEventListener('click', togglePlay);
+    if(muteBtn) muteBtn.addEventListener('click', toggleMute);
+    if(seek){
+      seek.addEventListener('input', function(){
+        var v = $('ig-video');
+        if(!v || !isFinite(v.duration) || v.duration <= 0) return;
+        var ratio = Math.max(0, Math.min(1, Number(seek.value) / 1000));
+        try{ v.currentTime = ratio * v.duration; }catch(e){}
+        seek.style.setProperty('--p', (ratio * 100).toFixed(2) + '%');
+        seek.setAttribute('aria-valuetext', fmtTime(ratio * v.duration) + ' de ' + fmtTime(v.duration));
+      });
+    }
+    if(player){
+      var wake = function(){ if(modalOpen) showVideoUi(true); };
+      player.addEventListener('pointermove', wake);
+      player.addEventListener('pointerdown', wake);
+      player.addEventListener('mouseenter', wake);
+      player.addEventListener('focusin', function(){ showVideoUi(false); });
+      player.addEventListener('focusout', function(e){
+        if(e.relatedTarget && player.contains(e.relatedTarget)) return;
+        var v = $('ig-video');
+        if(modalOpen && v && !v.paused && !v.ended) showVideoUi(true);
+      });
+    }
+
     document.addEventListener('keydown', function(e){
       if(!modalOpen) return;
       if(e.key === 'Escape'){ e.preventDefault(); closeLightbox(); return; }
-      if(e.target === $('ig-video')) return;
+      if(e.key === 'Tab'){ showVideoUi(false); return; }
+      var t = e.target;
+      var tag = (t && t.tagName) || '';
+      var inUi = !!(ui && t && ui.contains && ui.contains(t));
+      if(e.key === ' ' || e.key === 'Spacebar' || e.key === 'k' || e.key === 'K'){
+        if(inUi || tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault(); togglePlay(); return;
+      }
+      if(e.key === 'm' || e.key === 'M'){
+        if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        toggleMute(); return;
+      }
+      if(inUi || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if(e.key === 'ArrowLeft'){ e.preventDefault(); openLightbox(modalIdx-1); }
       else if(e.key === 'ArrowRight'){ e.preventDefault(); openLightbox(modalIdx+1); }
     });

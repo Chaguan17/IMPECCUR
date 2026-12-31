@@ -12,8 +12,9 @@ window.IMP = window.IMP || {};
      ════════════════════════════════════════════════════════════════════ */
   var CHANNEL = 'edil354';
 
-  /* Tamaño por defecto y presets en píxeles (ancho total, alto, ancho del chat). */
-  var DEFAULTS = { w: 1040, h: 520, cw: 320 };
+  /* Tamaño por defecto (grande) y presets en píxeles (ancho total, alto, ancho del chat).
+     La sección no muestra controles: el tamaño solo se cambia desde la API IMP.stream. */
+  var DEFAULTS = { w: 1120, h: 620, cw: 340 };
   var PRESETS = {
     small:  { w: 720,  h: 420, cw: 260 },
     medium: { w: 960,  h: 500, cw: 300 },
@@ -24,8 +25,7 @@ window.IMP = window.IMP || {};
     h:  { min: 320,  max: 680 },
     cw: { min: 240,  max: 420 }
   };
-  var KEY = 'impeccur_stream_v1';
-  var KEYS = ['w', 'h', 'cw'];
+  var KEY = 'impeccur_stream_v2';
 
   function $(id){ return document.getElementById(id); }
   function clamp(v, min, max){
@@ -54,7 +54,7 @@ window.IMP = window.IMP || {};
 
   var state = load();
 
-  /* Pinta el estado en la escena y en los controles. */
+  /* Pinta el estado en la escena. Sin controles visibles en la página. */
   function apply(next, persist){
     var stage = $('stream-stage');
     if(!stage) return state;
@@ -63,58 +63,8 @@ window.IMP = window.IMP || {};
     stage.style.setProperty('--stream-h', state.h + 'px');
     stage.style.setProperty('--chat-w', state.cw + 'px');
 
-    var ranges = { w: $('stream-w'), h: $('stream-h'), cw: $('stream-cw') };
-    var outs = { w: $('stream-w-out'), h: $('stream-h-out'), cw: $('stream-cw-out') };
-    KEYS.forEach(function(k){
-      if(ranges[k]){
-        ranges[k].value = String(state[k]);
-        ranges[k].setAttribute('aria-valuetext', state[k] + ' píxeles');
-      }
-      if(outs[k]) outs[k].textContent = state[k] + ' px';
-    });
-
-    var activePreset = '';
-    Object.keys(PRESETS).forEach(function(name){
-      var p = PRESETS[name];
-      if(p.w === state.w && p.h === state.h && p.cw === state.cw) activePreset = name;
-    });
-    var presets = document.querySelectorAll('[data-stream-preset]');
-    for(var i = 0; i < presets.length; i++){
-      var on = presets[i].getAttribute('data-stream-preset') === activePreset;
-      presets[i].classList.toggle('active', on);
-      presets[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-
     if(persist) save(state);
     return state;
-  }
-
-  function initControls(){
-    var stage = $('stream-stage');
-    if(!stage) return;
-
-    KEYS.forEach(function(k){
-      var input = $('stream-' + k);
-      if(!input) return;
-      input.addEventListener('input', function(){
-        var next = { w: state.w, h: state.h, cw: state.cw };
-        next[k] = input.value;
-        apply(next, true);
-      });
-    });
-
-    var presets = document.querySelectorAll('[data-stream-preset]');
-    for(var i = 0; i < presets.length; i++){
-      presets[i].addEventListener('click', function(){
-        var name = this.getAttribute('data-stream-preset');
-        if(PRESETS[name]) apply({ w: PRESETS[name].w, h: PRESETS[name].h, cw: PRESETS[name].cw }, true);
-      });
-    }
-
-    var reset = $('stream-reset');
-    if(reset) reset.addEventListener('click', function(){ apply(DEFAULTS, true); });
-
-    apply(state, false);
   }
 
   /* Carga los dos iframes (solo vídeo + solo chat) apuntando al canal. */
@@ -141,7 +91,7 @@ window.IMP = window.IMP || {};
 
   function init(){
     initEmbed();
-    initControls();
+    apply(state, false);
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

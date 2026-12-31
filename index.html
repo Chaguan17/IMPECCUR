@@ -29,20 +29,6 @@
     <p class="hero-account"><button type="button" onclick="IMP.client.open()">Ya soy cliente · Mi cuenta</button></p>
     <div class="sign off" id="sign"><b>ABIERTO</b><small id="sm">…</small></div>
   </div>
-  <!-- Carrusel aleatorio de reels de @impeccur · lo rellena js/instagram.js -->
-  <div class="hero-reel-bar" id="hero-reel-bar" role="region" aria-label="Carrusel de vídeos de IMPECCUR">
-    <a class="hero-reel-label" id="hero-reel-label" href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener" title="Abrir este reel en Instagram">
-      <span class="hero-reel-live" aria-hidden="true"></span>
-      <span class="hero-reel-text">Reel <b id="hero-reel-num">01</b>/<span id="hero-reel-total">04</span> · <span id="hero-reel-title">Degradado a navaja</span></span>
-    </a>
-    <div class="hero-reel-controls">
-      <button type="button" class="hero-reel-btn" id="hero-prev" aria-label="Vídeo anterior">‹</button>
-      <div class="hero-reel-dots" id="hero-dots"></div>
-      <button type="button" class="hero-reel-btn" id="hero-next" aria-label="Vídeo siguiente">›</button>
-      <button type="button" class="hero-reel-btn hero-reel-toggle" id="hero-toggle" aria-label="Pausar carrusel de vídeos"></button>
-    </div>
-    <div class="hero-reel-progress" aria-hidden="true"><i id="hero-progress"></i></div>
-  </div>
 </header>
 
 
@@ -66,26 +52,12 @@
   <div class="stream-head">
     <div>
       <h2 id="stream-title">Estamos en directo</h2>
-      <p class="sub">Sigue la barbería en Kick con el vídeo y el chat, cada uno en su sitio. Ajusta el ancho, el alto y el chat a tu gusto.</p>
+      <p class="sub">Sigue la barbería en Kick con el vídeo y el chat, cada uno en su sitio y sin salir de la página.</p>
     </div>
     <a class="btn-sm primary stream-follow" id="stream-channel-link" href="https://kick.com/edil354" target="_blank" rel="noopener">Ver canal en Kick ↗</a>
   </div>
 
-  <div class="stream-toolbar" role="group" aria-label="Ajustes de tamaño del directo">
-    <div class="stream-presets" role="group" aria-label="Tamaños predefinidos">
-      <button type="button" class="btn-sm stream-preset" data-stream-preset="small">Pequeño</button>
-      <button type="button" class="btn-sm stream-preset" data-stream-preset="medium">Mediano</button>
-      <button type="button" class="btn-sm stream-preset" data-stream-preset="large">Grande</button>
-    </div>
-    <div class="stream-sliders">
-      <label class="stream-field stream-field-w"><span>Ancho <output id="stream-w-out" for="stream-w">1040 px</output></span><input type="range" id="stream-w" min="640" max="1120" step="20" value="1040"></label>
-      <label class="stream-field stream-field-h"><span>Alto <output id="stream-h-out" for="stream-h">520 px</output></span><input type="range" id="stream-h" min="320" max="680" step="10" value="520"></label>
-      <label class="stream-field stream-field-cw"><span>Chat <output id="stream-cw-out" for="stream-cw">320 px</output></span><input type="range" id="stream-cw" min="240" max="420" step="10" value="320"></label>
-    </div>
-    <button type="button" class="btn-sm stream-reset" id="stream-reset">Restablecer</button>
-  </div>
-
-  <div class="stream-stage" id="stream-stage" style="--stream-w:1040px;--stream-h:520px;--chat-w:320px">
+  <div class="stream-stage" id="stream-stage" style="--stream-w:1120px;--stream-h:620px;--chat-w:340px">
     <div class="stream-player">
       <div class="stream-placeholder" aria-hidden="true"><span class="stream-live"></span>Cargando directo de <b data-stream-channel>edil354</b> en Kick…</div>
       <iframe id="stream-video" title="Directo de edil354 en Kick" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -111,58 +83,117 @@
   </div>
 </section>
 
-<section class="rv">
+<section class="rv team-section" id="equipo" aria-labelledby="team-title">
   <div class="eyebrow">04 · El equipo</div>
-  <h2>Quién tiene la máquina</h2>
-  <p class="sub">Toca el escenario y presentamos a alguien nuevo, como en las alineaciones.</p>
-  <div class="stage" id="stage"></div>
-  <div class="team" style="display:none">
-    <div class="m"><div class="av">Y</div><h3>Yoharison</h3><div class="d">Encargado · 5,0 ★</div><button type="button" class="btn" onclick="IMP.book.open(null,'yoharison')">Reservar con él</button></div>
-    <div class="m"><div class="av">A</div><h3>Albert</h3><div class="d">Barbero · 5,0 ★</div><button type="button" class="btn" onclick="IMP.book.open(null,'albert')">Reservar con él</button></div>
+  <h2 id="team-title">Quién tiene la máquina</h2>
+  <p class="sub">Elige a tu barbero y mira sus próximos huecos. Pulsa una fecha y luego una hora para reservar.</p>
+  <div class="team-grid" id="team-grid">
+    <button type="button" class="team-card" data-team-barber="yoharison" aria-expanded="false" aria-controls="team-avail">
+      <span class="team-top">
+        <span class="team-av" aria-hidden="true">Y</span>
+        <span class="team-id">
+          <span class="team-role">Encargado · 4,5 ★</span>
+          <span class="team-name">Yoharison</span>
+        </span>
+        <span class="team-badge"><span class="team-dot" aria-hidden="true"></span><span data-team-badge>Ver huecos</span></span>
+      </span>
+      <span class="team-next"><span data-team-next>Consultando agenda…</span><span class="team-arrow" aria-hidden="true">→</span></span>
+    </button>
+    <button type="button" class="team-card" data-team-barber="albert" aria-expanded="false" aria-controls="team-avail">
+      <span class="team-top">
+        <span class="team-av" aria-hidden="true">A</span>
+        <span class="team-id">
+          <span class="team-role">Barbero · 4,4 ★</span>
+          <span class="team-name">Albert</span>
+        </span>
+        <span class="team-badge"><span class="team-dot" aria-hidden="true"></span><span data-team-badge>Ver huecos</span></span>
+      </span>
+      <span class="team-next"><span data-team-next>Consultando agenda…</span><span class="team-arrow" aria-hidden="true">→</span></span>
+    </button>
   </div>
+  <div class="team-avail" id="team-avail" role="region" aria-label="Disponibilidad del barbero" hidden></div>
 </section>
 
-<section class="rv">
-  <div class="eyebrow">05 · Tu corte</div>
-  <h2>Elige tu degradado</h2>
-  <p class="sub">Arrastra para girar la cabeza y mueve el control para ver cada corte. Luego reserva.</p>
-  <div class="tool">
-    <svg viewBox="0 0 200 250" aria-label="Silueta de cabeza con el corte elegido">
-      <defs>
-        <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="110"></linearGradient>
-        <linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="170"><stop offset="0" stop-color="#c9a24b" stop-opacity=".9"/><stop offset="1" stop-color="#c9a24b" stop-opacity=".1"/></linearGradient>
-      </defs>
-      <rect x="82" y="165" width="36" height="60" fill="#2a2620"/>
-      <ellipse cx="100" cy="112" rx="58" ry="74" fill="#2a2620" stroke="#c9a24b" stroke-opacity=".4"/>
-      <ellipse cx="44" cy="118" rx="8" ry="14" fill="#2a2620"/><ellipse cx="156" cy="118" rx="8" ry="14" fill="#2a2620"/>
-      <path d="M40 112 C32 36 80 14 100 14 C132 14 168 38 160 112 C152 84 140 62 100 60 C62 62 48 84 40 112Z" fill="url(#g)"/>
-      <path id="mul" d="M40 112 C36 140 50 170 78 182 L100 190 L122 182 C150 170 164 140 160 112 C158 140 140 160 100 164 C60 160 42 140 40 112Z" fill="url(#gb)" opacity="0"/>
-      <line x1="196" y1="20" x2="196" y2="110" stroke="#c9a24b" stroke-opacity=".5"/>
-      <g stroke="#c9a24b" stroke-opacity=".5"><line x1="192" y1="20" x2="200" y2="20"/><line x1="193" y1="65" x2="199" y2="65"/><line x1="192" y1="110" x2="200" y2="110"/></g>
-    </svg>
-    <input type="range" id="rg" min="0" max="4" step="1" value="1" aria-label="Estilo de corte">
-    <div class="steps" id="st"></div>
-    <div class="pick">
-      <div><h3 id="pn">Low fade</h3><div class="meta" id="pm">35 min · 15 €</div></div>
-      <button type="button" class="btn fill" onclick="IMP.book.open()">Reservar este corte</button>
+<section class="rv reviews-section" id="resenas" aria-labelledby="reviews-title">
+  <div class="rev-head">
+    <div class="rev-head-copy">
+      <div class="eyebrow">05 · Reseñas</div>
+      <h2 id="reviews-title">Lo que dicen los clientes</h2>
+      <p class="sub">Todas las reseñas cuentan: las de 5★ y las que nos ayudan a mejorar. Filtra por barbero, mira su valoración real y deja la tuya.</p>
+    </div>
+    <div class="rev-score">
+      <div class="count" id="cnt">0</div>
+      <div class="rev-score-meta">
+        <span class="rev-score-stars" aria-hidden="true">★★★★★</span>
+        <span class="rev-score-label">reseñas en Google</span>
+        <span class="rev-score-local" id="rev-local-count"></span>
+      </div>
     </div>
   </div>
-</section>
 
-<section class="rv">
-  <div class="eyebrow">06 · Reseñas</div>
-  <div class="count" id="cnt">0</div>
-  <h2>cortes de 5 estrellas</h2>
-  <div class="rev">
-    <div class="r"><div class="st">★★★★★</div>“Maravilloso el trabajo, excelente profesional, recomendable al 100%.”<div class="who">Corte + barba · con Yoharison</div></div>
-    <div class="r"><div class="st">★★★★★</div>“Excelente atención y servicio.”<div class="who">Corte de caballero · con Albert</div></div>
-    <div class="r"><div class="st">★★★★★</div>“Como siempre, el mejor.”<div class="who">Corte de niño · con Yoharison</div></div>
-    <div class="r"><div class="st">★★★★★</div>“Profesional, educado y amable. Una alegría visitar la barbería.”<div class="who">Corte de caballero · con Yoharison</div></div>
+  <div class="bq-grid" id="barber-quality" aria-label="Calidad de los barberos"></div>
+
+  <div class="rev-toolbar">
+    <div class="rev-filters" id="rev-filters" role="group" aria-label="Filtrar reseñas por barbero"></div>
+    <div class="rev-nav">
+      <button type="button" class="rev-nav-btn" id="rev-prev" aria-label="Reseña anterior">‹</button>
+      <button type="button" class="rev-nav-btn" id="rev-next" aria-label="Reseña siguiente">›</button>
+    </div>
   </div>
+  <div class="rev-wrap" id="rev-wrap">
+    <div class="rev" id="rev-track" role="list" aria-label="Reseñas de clientes"></div>
+  </div>
+  <div class="rev-foot">
+    <span class="rev-pos" id="rev-pos" aria-live="polite"></span>
+    <span class="rev-hint">Se renueva solo · se pausa al pasar el ratón o al escribir</span>
+  </div>
+
+  <details class="rev-form-wrap" id="rev-form-wrap">
+    <summary>Deja tu reseña</summary>
+    <form class="rev-form" id="rev-form" novalidate>
+      <div class="rev-form-grid">
+        <label class="rf-field">
+          <span>Tu nombre o iniciales</span>
+          <input class="p-input" type="text" id="rev-author" name="author" maxlength="40" autocomplete="name" placeholder="Carlos M." required>
+        </label>
+        <label class="rf-field">
+          <span>Con quién te cortaste</span>
+          <select class="p-select" id="rev-barber" name="barberId" required>
+            <option value="yoharison">Yoharison · Encargado</option>
+            <option value="albert">Albert · Barbero</option>
+          </select>
+        </label>
+        <label class="rf-field">
+          <span>Servicio</span>
+          <select class="p-select" id="rev-service" name="serviceId" required></select>
+        </label>
+      </div>
+      <fieldset class="rf-stars">
+        <legend>Tu valoración</legend>
+        <div class="rf-star-opts" id="rev-star-opts">
+          <label class="rf-star" data-star="1"><input type="radio" name="rating" value="1"><span class="rf-star-ic" aria-hidden="true">★</span><em>1</em></label>
+          <label class="rf-star" data-star="2"><input type="radio" name="rating" value="2"><span class="rf-star-ic" aria-hidden="true">★</span><em>2</em></label>
+          <label class="rf-star" data-star="3"><input type="radio" name="rating" value="3"><span class="rf-star-ic" aria-hidden="true">★</span><em>3</em></label>
+          <label class="rf-star" data-star="4"><input type="radio" name="rating" value="4"><span class="rf-star-ic" aria-hidden="true">★</span><em>4</em></label>
+          <label class="rf-star on" data-star="5"><input type="radio" name="rating" value="5" checked><span class="rf-star-ic" aria-hidden="true">★</span><em>5</em></label>
+        </div>
+        <p class="rf-star-label" id="rev-star-label">5 de 5 · Excelente</p>
+      </fieldset>
+      <label class="rf-field">
+        <span>Cuéntanos tu experiencia</span>
+        <textarea class="p-textarea" id="rev-text" name="text" rows="3" maxlength="320" placeholder="Qué te hiciste, cómo te atendieron, cómo quedaste…" required></textarea>
+      </label>
+      <div class="rev-form-foot">
+        <p class="rev-form-msg" id="rev-form-msg" role="status" aria-live="polite"></p>
+        <button type="submit" class="rev-submit">Publicar reseña</button>
+      </div>
+      <p class="rev-form-note">Las reseñas se guardan solo en este navegador (demo). Aparecen al instante en la lista y actualizan la valoración y la nota del barbero en toda la web.</p>
+    </form>
+  </details>
 </section>
 
 <section class="rv">
-  <div class="eyebrow">07 · Dónde</div>
+  <div class="eyebrow">06 · Dónde</div>
   <h2>Calle de Emilio Ferrari 14</h2>
   <p class="sub">Ciudad Lineal, 28017 Madrid</p>
   <div class="map">● IMPECCUR</div>
@@ -176,8 +207,13 @@
   <div class="ig-modal-backdrop" data-ig-close></div>
   <div class="ig-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ig-modal-title">
     <button type="button" class="ig-modal-close" id="ig-modal-close" data-ig-close aria-label="Cerrar vídeo">✕</button>
-    <div class="ig-player">
-      <video id="ig-video" controls playsinline preload="none"></video>
+    <div class="ig-player" id="ig-player">
+      <video id="ig-video" playsinline preload="none"></video>
+      <div class="ig-video-ui" id="ig-video-ui">
+        <button type="button" class="ig-vui-btn" id="ig-vplay" aria-label="Pausar vídeo" title="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+        <input type="range" class="ig-vui-seek" id="ig-vseek" min="0" max="1000" step="1" value="0" aria-label="Progreso del vídeo">
+        <button type="button" class="ig-vui-btn" id="ig-vmute" aria-label="Silenciar vídeo" title="Silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
+      </div>
     </div>
     <div class="ig-modal-info">
       <div class="eyebrow">Reel · @impeccur <span class="ig-modal-index" id="ig-modal-index">1 / 4</span></div>
@@ -192,7 +228,7 @@
           <button type="button" class="btn-sm" id="ig-modal-next" aria-label="Reel siguiente">Siguiente ›</button>
         </div>
       </div>
-      <p class="p-muted">Vídeo publicado por @impeccur en Instagram. Se reproduce desde una copia local ligera para que la demo funcione sin depender de la carga de Instagram.</p>
+      <p class="p-muted">Vídeo publicado por @impeccur en Instagram. Se reproduce desde una copia local en alta calidad para que la demo funcione sin depender de la carga de Instagram.</p>
     </div>
   </div>
 </div>
@@ -217,8 +253,8 @@
     <div class="book-step" id="step-2">
       <h3>Elige tu barbero</h3>
       <div class="book-grid" id="book-barbers">
-        <div class="book-card barber-card" data-barber="yoharison" onclick="IMP.book.pickBarber('yoharison')"><span class="dot"></span><div class="bk">Yoharison</div><span class="role">Encargado · 5,0 ★</span><div class="price">Disponible</div></div>
-        <div class="book-card barber-card" data-barber="albert" onclick="IMP.book.pickBarber('albert')"><span class="dot"></span><div class="bk">Albert</div><span class="role">Barbero · 5,0 ★</span><div class="price">Disponible</div></div>
+        <div class="book-card barber-card" data-barber="yoharison" onclick="IMP.book.pickBarber('yoharison')"><span class="dot"></span><div class="bk">Yoharison</div><span class="role">Encargado · 4,5 ★</span><div class="price">Disponible</div></div>
+        <div class="book-card barber-card" data-barber="albert" onclick="IMP.book.pickBarber('albert')"><span class="dot"></span><div class="bk">Albert</div><span class="role">Barbero · 4,4 ★</span><div class="price">Disponible</div></div>
       </div>
     </div>
     <div class="book-step" id="step-3">
@@ -281,7 +317,6 @@
 <footer>© IMPECCUR · Demo de diseño · <button type="button" class="footer-link" onclick="IMP.client.open()">Área de cliente</button> · <button type="button" class="footer-link" onclick="openStaffPortal()">Portal del equipo</button></footer>
 <button type="button" class="btn fill fix" onclick="IMP.book.open()">Reservar</button>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/store.js"></script>
 <script src="js/loyalty.js"></script>
 <script src="js/automation.js"></script>
@@ -289,6 +324,8 @@
 <script src="js/instagram.js"></script>
 <script src="js/stream.js"></script>
 <script src="js/reservations.js"></script>
+<script src="js/team.js"></script>
+<script src="js/reviews.js"></script>
 <script src="js/client-portal.js"></script>
 <script src="js/staff-portal.js"></script>
 </body>

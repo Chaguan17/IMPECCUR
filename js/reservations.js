@@ -16,7 +16,7 @@ window.IMP = window.IMP || {};
   IMP.book = {
     svc:null, bar:null, date:null, time:null, n:1,
 
-    open: function(e, barberId, serviceId){
+    open: function(e, barberId, serviceId, date, time){
       if(e && e.preventDefault) e.preventDefault();
       var m=$('book-modal');
       if(!m){console.error('IMP: book-modal no encontrado'); return}
@@ -24,11 +24,20 @@ window.IMP = window.IMP || {};
       clearErr();
       var el=$('book-date');
       var t0=S.today();
-      if(el){ el.min=t0; if(!el.value || el.value<t0){ el.value=t0; } this.date=el.value; }
+      var chosenDate=(date && date>=t0)?date:'';
+      if(el){
+        el.min=t0;
+        if(chosenDate) el.value=chosenDate;
+        else if(!el.value || el.value<t0) el.value=t0;
+        this.date=el.value;
+      } else {
+        this.date=chosenDate||t0;
+      }
       this.time=null;
       this.renderServices();
       if(serviceId) this.pickService(serviceId);
       if(barberId) this.pickBarber(barberId);
+      if(chosenDate && time && barberId) this.time=time;
       this.n=1;
       this.show(1);
     },
@@ -77,17 +86,28 @@ window.IMP = window.IMP || {};
       return '';
     },
 
+    keepTimeIfFree: function(time){
+      if(!time || !this.bar || !this.svc || !this.date) return null;
+      var slots=S.slotsFor(this.date, this.bar.id, this.svc.id);
+      for(var i=0;i<slots.length;i++){
+        if(slots[i].time===time && slots[i].status==='free') return time;
+      }
+      return null;
+    },
+
     pickService: function(id){
+      var keep=this.time;
       this.svc=null;
       for(var i=0;i<S.SERVICES.length;i++){ if(S.SERVICES[i].id===id){ this.svc=S.SERVICES[i]; break; } }
-      this.time=null;
+      this.time=this.keepTimeIfFree(keep);
       document.querySelectorAll('#book-services .book-card').forEach(function(c){ c.classList.toggle('is-active', c.dataset.svc===id); });
     },
 
     pickBarber: function(id){
+      var keep=this.time;
       this.bar=null;
       for(var i=0;i<S.BARBERS.length;i++){ if(S.BARBERS[i].id===id){ this.bar=S.BARBERS[i]; break; } }
-      this.time=null;
+      this.time=this.keepTimeIfFree(keep);
       document.querySelectorAll('#book-barbers .book-card').forEach(function(c){ c.classList.toggle('is-active', c.dataset.barber===id); });
     },
 

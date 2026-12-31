@@ -108,12 +108,48 @@ window.IMP = window.IMP || {};
       cancelled:'Hola {nombre}, tu cita de {servicio} ({cuando}) ha sido cancelada. Cuando quieras, reserva otro hueco desde nuestra web.'
     };
   }
+  function seedReviews(){
+    var t0=today();
+    function at(n){ return new Date(madridMs(addDays(t0,-n),'12:00')).toISOString(); }
+    var rows=[
+      ['rev_y1','yoharison','Carlos M.','barba','Corte + arreglo de barba',5,'Maravilloso el trabajo, excelente profesional, recomendable al 100%.',2],
+      ['rev_a1','albert','Miguel T.','corte','Corte de caballero',5,'Excelente atención y servicio.',1],
+      ['rev_a2','albert','Diego N.','fade','Taper fade · Low fade',5,'El taper fade que pedí, clavado. Muy buen rollo y cero esperas.',4],
+      ['rev_y2','yoharison','Javier R.','corte','Corte de caballero',5,'Como siempre, el mejor. Llevo años viniendo y nunca falla.',6],
+      ['rev_a3','albert','Pablo H.','corte','Corte de caballero',5,'Trato de diez y un acabado que no había conseguido en ningún otro sitio.',9],
+      ['rev_y3','yoharison','Andrés L.','corte','Corte de caballero',5,'Profesional, educado y amable. Una alegría visitar la barbería.',11],
+      ['rev_a4','albert','Marta S.','corte','Corte de caballero',5,'Reservé por la web y todo fue rodado. Rapidez y precisión.',15],
+      ['rev_y4','yoharison','Sergio P.','fade','Taper fade · Low fade',5,'Me hizo un degradado impecable y me asesoró súper bien. Se nota que sabe lo que hace.',18],
+      ['rev_a5','albert','Iván R.','fade','Taper fade · Low fade',5,'Le enseñé una foto y lo bordó. Repetiré seguro.',22],
+      ['rev_y5','yoharison','Laura G.','corte','Corte de caballero',5,'Paso cada tres semanas. Puntual, limpio y el resultado siempre perfecto.',25],
+      ['rev_a6','albert','Rubén A.','barba','Corte + arreglo de barba',5,'Corte y barba muy cuidados, se nota el mimo en cada detalle.',30],
+      ['rev_y6','yoharison','Álvaro D.','barba','Corte + arreglo de barba',5,'Corte y barba espectacular. Sales como nuevo.',33],
+      ['rev_y7','yoharison','Nuria C.','nino','Corte de niño',5,'Muy atento con mi hijo, le tuvo paciencia y le quedó el corte genial.',41],
+      ['rev_a7','albert','Elena V.','corte','Corte de caballero',5,'Limpio, puntual y muy profesional. Un 10.',45],
+      ['rev_y8','yoharison','Irene M.','cejas','Corte + cejas',5,'Detallista a más no poder. Las cejas quedaron finísimas.',52],
+      // reseñas no tan perfectas: también están y también cuentan
+      ['rev_y9','yoharison','Samuel R.','fade','Taper fade · Low fade',5,'Increíble lo que hace con el pelo rizado. Muy buen consejo para mantenerlo.',4],
+      ['rev_y10','yoharison','Fernando L.','corte','Corte de caballero',4,'Gran corte y trato cercano. Como siempre, contento.',7],
+      ['rev_y11','yoharison','Cristina B.','corte','Corte de caballero',4,'Muy buen resultado, aunque la cita empezó algo tarde.',14],
+      ['rev_y12','yoharison','Marcos T.','fade','Taper fade · Low fade',1,'Tuve que esperar casi media hora y el corte no fue lo que pedí. Me lo rehizo otro día, pero la experiencia no fue buena.',21,'Lo sentimos mucho, Marcos. Hablamos contigo y te lo dejamos a tu gusto al día siguiente; tomamos nota para que no vuelva a pasar. — Yoharison'],
+      ['rev_a8','albert','Lucas M.','corte','Corte de caballero',4,'Muy bien el corte, aunque el local estaba a tope y tardó bastante.',8],
+      ['rev_a9','albert','Adrián F.','fade','Taper fade · Low fade',4,'Buen trabajo con el degradado. Correcto y amable.',12],
+      ['rev_a10','albert','Óscar P.','corte','Corte de caballero',3,'El corte correcto, pero no terminó de convencerme el flequillo. Para gustos.',19,'Gracias por decírnoslo, Óscar. La próxima vez nos lo dices y lo ajustamos sin problema. — Albert'],
+      ['rev_a11','albert','Hugo C.','corte','Corte de caballero',2,'Tardé demasiado en entrar y el resultado no fue el que buscaba. Atención normal.',27,'Lo lamentamos, Hugo. Trabajamos con cita para evitar esperas y tomaremos nota; si vuelves, te lo dejamos como querías. — Albert']
+    ];
+    return rows.map(function(r){
+      var o={id:r[0],barberId:r[1],author:r[2],serviceId:r[3],serviceName:r[4],rating:r[5],text:r[6],createdAt:at(r[7]),verified:true,source:'google'};
+      if(r[8]) o.reply=r[8];
+      return o;
+    });
+  }
   function blank(){
-    return {version:2, seeded:false, customers:[], bookings:[], blocks:[], messages:[], rules:defaultRules(), templates:defaultTemplates()};
+    return {version:2, seeded:false, customers:[], bookings:[], blocks:[], messages:[], reviews:[], rules:defaultRules(), templates:defaultTemplates()};
   }
   function normalize(db){
     if(!db || typeof db!=='object') db=blank();
     ['customers','bookings','blocks','messages'].forEach(function(k){if(!Array.isArray(db[k])) db[k]=[]});
+    if(!Array.isArray(db.reviews)) db.reviews=seedReviews();
     var dr=defaultRules(), dt=defaultTemplates();
     db.rules=Object.assign(dr, db.rules||{});
     Object.keys(dr).forEach(function(k){ if(typeof db.rules[k]!=='object'||db.rules[k]===null) db.rules[k]=dr[k]; else db.rules[k]=Object.assign({}, dr[k], db.rules[k]); });
@@ -466,6 +502,58 @@ window.IMP = window.IMP || {};
     });
   }
 
+  /* ---------- reseñas ---------- */
+  function reviewsFor(barberId){
+    var db=load();
+    return db.reviews.filter(function(r){return barberId ? r.barberId===barberId : true}).slice().sort(function(a,b){
+      var ka=String(a.createdAt||''), kb=String(b.createdAt||'');
+      if(ka!==kb) return ka<kb?1:-1;
+      return String(a.id)<String(b.id)?1:-1;
+    });
+  }
+  function reviewSummary(barberId){
+    var arr=reviewsFor(barberId), count=arr.length, total=0, dist={5:0,4:0,3:0,2:0,1:0}, verified=0, recommend=0, svc={};
+    arr.forEach(function(r){
+      var rt=Math.max(1,Math.min(5,parseInt(r.rating,10)||5));
+      total+=rt; dist[rt]++;
+      if(r.verified) verified++;
+      if(rt>=4) recommend++;
+      var sn=r.serviceName||'Corte de caballero';
+      svc[sn]=(svc[sn]||0)+1;
+    });
+    var avg=count?total/count:0, top=null, topN=0;
+    Object.keys(svc).forEach(function(k){ if(svc[k]>topN){ top=k; topN=svc[k]; } });
+    return {
+      barberId:barberId||null, count:count, total:total, rating:avg,
+      ratingLabel:(Math.round(avg*10)/10).toFixed(1).replace('.',','),
+      distribution:[5,4,3,2,1].map(function(s){return {stars:s,count:dist[s],pct:count?Math.round(dist[s]/count*100):0}}),
+      verified:verified, verifiedPct:count?Math.round(verified/count*100):0,
+      recommendPct:count?Math.round(recommend/count*100):0,
+      topService:top, topServiceCount:topN
+    };
+  }
+  function addReview(data){
+    data=data||{};
+    var db=load(), bar=barberById(data.barberId);
+    if(!bar) return {ok:false,error:'Elige un barbero.'};
+    var rating=parseInt(data.rating,10);
+    if(!(rating>=1 && rating<=5)) return {ok:false,error:'Elige una puntuación de 1 a 5 estrellas.'};
+    if(!Array.isArray(db.reviews)) db.reviews=seedReviews();
+    var author=String(data.author||'').trim().replace(/\s+/g,' ');
+    if(author.length<2) return {ok:false,error:'Escribe tu nombre o iniciales (mínimo 2 letras).'};
+    if(author.length>40) author=author.slice(0,40);
+    var text=String(data.text||'').trim().replace(/\s+/g,' ');
+    if(text.length<8) return {ok:false,error:'Cuéntanos un poco más de tu visita (mínimo 8 caracteres).'};
+    if(text.length>320) text=text.slice(0,320);
+    var svc=serviceById(data.serviceId);
+    var serviceName=svc?svc.name:(String(data.serviceName||'').trim()||'Corte de caballero');
+    var r={id:genId('rev'), barberId:bar.id, author:author, serviceId:svc?svc.id:(data.serviceId||''), serviceName:serviceName, rating:rating, text:text, createdAt:nowIso(), verified:false, source:'web'};
+    db.reviews.push(r);
+    _write(db);
+    afterChange();
+    return {ok:true, review:r};
+  }
+
   /* ---------- ICS ---------- */
   function icsEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
   function icsStamp(ms){return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z')}
@@ -523,6 +611,7 @@ window.IMP = window.IMP || {};
   function seedIfNeeded(db){
     if(db.seeded) return;
     db.seeded=true;
+    if(!Array.isArray(db.reviews) || !db.reviews.length) db.reviews=seedReviews();
     var t0=today();
 
     var demoCustomers=[
@@ -626,6 +715,7 @@ window.IMP = window.IMP || {};
     applyReward:applyReward, adjustStamps:adjustStamps, updateCustomer:updateCustomer, setBookingNote:setBookingNote,
     blocks:function(){return load().blocks.slice().sort(function(a,b){return (a.date+a.start)<(b.date+b.start)?-1:1})},
     addBlock:addBlock, removeBlock:removeBlock,
+    reviews:reviewsFor, reviewSummary:reviewSummary, addReview:addReview,
     stampsProgress:stampsProgress, icsHref:icsHref
   };
 })();
