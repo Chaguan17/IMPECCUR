@@ -3293,6 +3293,246 @@ code {
   color: var(--gold2)
 }
 
+/* --- Redes sociales: pestañas por red --- */
+.soc-tabs-wrap {
+  position: relative;
+  margin-bottom: 18px
+}
+
+.soc-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none
+}
+
+.soc-tabs::-webkit-scrollbar {
+  display: none
+}
+
+.soc-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 10px 14px 11px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--mute);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .25s, border-color .25s
+}
+
+.soc-tab svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  opacity: .85;
+  flex: 0 0 auto
+}
+
+.soc-tab:hover {
+  color: var(--ink)
+}
+
+.soc-tab[aria-selected="true"] {
+  color: var(--gold2);
+  border-bottom-color: var(--gold)
+}
+
+.soc-tab:focus-visible {
+  outline: 2px solid var(--gold2);
+  outline-offset: -3px;
+  border-radius: 4px 4px 0 0
+}
+
+.soc-tab-n {
+  font-size: 9px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--mute);
+  border: 1px solid rgba(201, 162, 75, .3);
+  border-radius: 99px;
+  padding: 1px 5px;
+  transition: color .25s, border-color .25s
+}
+
+.soc-tab[aria-selected="true"] .soc-tab-n {
+  color: var(--gold2);
+  border-color: rgba(201, 162, 75, .55)
+}
+
+/* Al cambiar de red, una máquina de afeitar recorre la línea de las pestañas (~0,8 s) */
+.soc-razor {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 46px;
+  height: 18px;
+  color: var(--gold2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+  filter: drop-shadow(0 0 5px rgba(232, 207, 138, .55));
+  will-change: left, transform, opacity
+}
+
+.soc-razor svg {
+  display: block;
+  width: 100%;
+  height: 100%
+}
+
+.soc-razor .cut {
+  stroke: var(--bg)
+}
+
+.soc-razor .hole {
+  fill: var(--bg)
+}
+
+.soc-tabs-wrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  z-index: 2;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold2), transparent);
+  opacity: 0;
+  pointer-events: none
+}
+
+.soc-tabs-wrap.is-cutting .soc-razor {
+  animation: soc-cut .78s cubic-bezier(.45, .05, .55, .95) both
+}
+
+.soc-tabs-wrap.is-cutting::after {
+  animation: soc-sweep .78s ease both
+}
+
+@keyframes soc-cut {
+  0% {
+    left: 0;
+    transform: translateX(-100%) translateY(0) rotate(0);
+    opacity: 0
+  }
+
+  12% {
+    opacity: 1
+  }
+
+  25% {
+    transform: translateX(-100%) translateY(-1.5px) rotate(-1.5deg)
+  }
+
+  42% {
+    transform: translateX(-100%) translateY(1.5px) rotate(1.5deg)
+  }
+
+  58% {
+    transform: translateX(-100%) translateY(-1px) rotate(-1deg)
+  }
+
+  74% {
+    transform: translateX(-100%) translateY(1px) rotate(1deg)
+  }
+
+  86% {
+    opacity: 1
+  }
+
+  100% {
+    left: 100%;
+    transform: translateX(0) translateY(0) rotate(0);
+    opacity: 0
+  }
+}
+
+@keyframes soc-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0
+  }
+
+  15% {
+    opacity: 1
+  }
+
+  85% {
+    opacity: 1
+  }
+
+  100% {
+    transform: translateX(100%);
+    opacity: 0
+  }
+}
+
+@keyframes soc-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+#ig-grid.soc-enter {
+  animation: soc-in .3s ease both
+}
+
+.soc-panel {
+  min-width: 0
+}
+
+@media (min-width:761px) {
+  #ig-grid[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 840px
+  }
+}
+
+/* El visor oculta el botón de sonido en los clips sin audio (Facebook) */
+.ig-player.is-silent #ig-vmute {
+  display: none
+}
+
+@media (max-width:520px) {
+  .soc-tab {
+    gap: 5px;
+    padding: 10px 9px 11px;
+    font-size: 10px;
+    letter-spacing: .08em
+  }
+
+  .soc-tab svg {
+    width: 14px;
+    height: 14px
+  }
+
+  .soc-tab-n {
+    padding: 1px 4px;
+    font-size: 8.5px
+  }
+}
+
 /* --- Visor de reels (lightbox) --- */
 .ig-modal {
   position: fixed;
@@ -3510,7 +3750,13 @@ code {
 
 .ig-modal-index {
   color: var(--mute);
-  letter-spacing: .08em
+  letter-spacing: .08em;
+  white-space: nowrap;
+  flex: 0 0 auto
+}
+
+#ig-modal-kicker {
+  min-width: 0
 }
 
 .ig-modal-info h3 {
@@ -3669,6 +3915,21 @@ body.ig-lock {
   }
 
   .ig-video-ui {
+    transition: none
+  }
+
+  .soc-tabs-wrap.is-cutting .soc-razor,
+  .soc-tabs-wrap.is-cutting::after {
+    animation: none;
+    opacity: 0
+  }
+
+  #ig-grid.soc-enter {
+    animation: none
+  }
+
+  .soc-tab,
+  .soc-tab-n {
     transition: none
   }
 }

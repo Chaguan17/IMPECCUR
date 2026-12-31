@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BarberShop","name":"IMPECCUR","address":{"@type":"PostalAddress","streetAddress":"Calle de Emilio Ferrari 14","addressLocality":"Madrid","postalCode":"28017","addressCountry":"ES"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"5.0","reviewCount":"460"},"sameAs":["https://www.instagram.com/impeccur/"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BarberShop","name":"IMPECCUR","address":{"@type":"PostalAddress","streetAddress":"Calle de Emilio Ferrari 14","addressLocality":"Madrid","postalCode":"28017","addressCountry":"ES"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"5.0","reviewCount":"460"},"sameAs":["https://www.instagram.com/impeccur/","https://www.tiktok.com/@impeccur","https://www.facebook.com/Impeccur.Barber"]}</script>
 </head>
 <body>
 
@@ -33,17 +33,35 @@
 
 
 
-<section class="rv ig-section" id="instagram">
-  <div class="eyebrow">01 · Instagram</div>
+<section class="rv ig-section" id="redes" aria-labelledby="redes-title">
+  <div class="eyebrow">01 · Redes sociales</div>
   <div class="ig-head">
     <div>
-      <h2>Lo último de @impeccur</h2>
-      <p class="sub">Cortes reales publicados en Instagram. Pulsa un vídeo para verlo aquí mismo.</p>
+      <h2 id="redes-title">Cortes reales, red a red</h2>
+      <p class="sub" id="soc-sub">Lo último de @impeccur en Instagram. Pulsa un vídeo para verlo aquí mismo.</p>
     </div>
-    <a class="btn-sm primary ig-follow" href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener">Seguir en Instagram ↗</a>
+    <a class="btn-sm primary ig-follow" id="soc-follow" href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener">Seguir en Instagram ↗</a>
   </div>
-  <div class="ig-grid" id="ig-grid"></div>
-  <p class="ig-note"><span id="ig-count">4</span> reels publicados por <a href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener">@impeccur</a>. Se reproducen en esta demo desde el navegador; el enlace de cada tarjeta abre la publicación original en Instagram.</p>
+  <div class="soc-tabs-wrap">
+    <div class="soc-tabs" id="soc-tabs" role="tablist" aria-label="Redes sociales de IMPECCUR">
+      <button type="button" class="soc-tab" id="soc-tab-instagram" role="tab" aria-selected="true" aria-controls="soc-panel" tabindex="0" data-network="instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Instagram<span class="soc-tab-n" aria-hidden="true">4</span></button>
+      <button type="button" class="soc-tab" id="soc-tab-tiktok" role="tab" aria-selected="false" aria-controls="soc-panel" tabindex="-1" data-network="tiktok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.78.12V9.77a5.7 5.7 0 0 0-.78-.05 5.68 5.68 0 1 0 5.68 5.68V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.34 4.34 0 0 1-3.24-1.48z"/></svg>TikTok<span class="soc-tab-n" aria-hidden="true">4</span></button>
+      <button type="button" class="soc-tab" id="soc-tab-facebook" role="tab" aria-selected="false" aria-controls="soc-panel" tabindex="-1" data-network="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94z"/></svg>Facebook<span class="soc-tab-n" aria-hidden="true">3</span></button>
+    </div>
+    <span class="soc-razor" id="soc-razor" aria-hidden="true">
+      <svg viewBox="0 0 52 20" focusable="false">
+        <rect x="2" y="4.5" width="34" height="11" rx="5" fill="currentColor"/>
+        <path d="M36 6.5h7l7 3.5-7 3.5h-7z" fill="currentColor"/>
+        <path class="cut" d="M43.5 8.2v3.6M46.5 9v2M49.3 9.7v.6" stroke-width="1.2" stroke-linecap="round"/>
+        <circle class="hole" cx="8.5" cy="10" r="1.3"/>
+        <rect class="hole" x="13" y="8.1" width="17" height="1.5" rx=".75" opacity=".5"/>
+      </svg>
+    </span>
+  </div>
+  <div class="soc-panel" id="soc-panel" role="tabpanel" aria-labelledby="soc-tab-instagram">
+    <div class="ig-grid" id="ig-grid" data-network="instagram"></div>
+  </div>
+  <p class="ig-note" id="soc-note"><span id="soc-count">4</span> reels publicados por <a href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener">@impeccur</a> en Instagram. Se reproducen en esta demo desde el navegador; el enlace de cada tarjeta abre la publicación original en Instagram.</p>
 </section>
 
 
@@ -202,7 +220,7 @@
   <p class="sub">Lun–Sáb 10:00–14:00 · 16:00–20:30<br>Dom 11:00–18:00</p>
 </section>
 
-<!-- Visor de reels de Instagram · lo controla js/instagram.js -->
+<!-- Visor de vídeos de redes sociales · lo controla js/social.js -->
 <div class="ig-modal" id="ig-modal" aria-hidden="true">
   <div class="ig-modal-backdrop" data-ig-close></div>
   <div class="ig-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ig-modal-title">
@@ -216,7 +234,7 @@
       </div>
     </div>
     <div class="ig-modal-info">
-      <div class="eyebrow">Reel · @impeccur <span class="ig-modal-index" id="ig-modal-index">1 / 4</span></div>
+      <div class="eyebrow"><span id="ig-modal-kicker">Instagram · @impeccur</span> <span class="ig-modal-index" id="ig-modal-index">1 / 4</span></div>
       <h3 id="ig-modal-title"></h3>
       <p class="ig-modal-desc" id="ig-modal-desc"></p>
       <p class="ig-modal-caption" id="ig-modal-caption"></p>
@@ -224,11 +242,11 @@
       <div class="ig-modal-actions">
         <a class="btn-sm primary" id="ig-modal-link" href="https://www.instagram.com/impeccur/" target="_blank" rel="noopener">Ver en Instagram ↗</a>
         <div class="ig-modal-nav">
-          <button type="button" class="btn-sm" id="ig-modal-prev" aria-label="Reel anterior">‹ Anterior</button>
-          <button type="button" class="btn-sm" id="ig-modal-next" aria-label="Reel siguiente">Siguiente ›</button>
+          <button type="button" class="btn-sm" id="ig-modal-prev" aria-label="Vídeo anterior">‹ Anterior</button>
+          <button type="button" class="btn-sm" id="ig-modal-next" aria-label="Vídeo siguiente">Siguiente ›</button>
         </div>
       </div>
-      <p class="p-muted">Vídeo publicado por @impeccur en Instagram. Se reproduce desde una copia local en alta calidad para que la demo funcione sin depender de la carga de Instagram.</p>
+      <p class="p-muted" id="ig-modal-note">Vídeo publicado por @impeccur en Instagram. Se reproduce desde una copia local en alta calidad para que la demo funcione sin depender de la carga de Instagram.</p>
     </div>
   </div>
 </div>
@@ -321,7 +339,7 @@
 <script src="js/loyalty.js"></script>
 <script src="js/automation.js"></script>
 <script src="js/core.js"></script>
-<script src="js/instagram.js"></script>
+<script src="js/social.js"></script>
 <script src="js/stream.js"></script>
 <script src="js/reservations.js"></script>
 <script src="js/team.js"></script>
